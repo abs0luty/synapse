@@ -295,11 +295,15 @@ A compiler cannot invent orthogonal parts. It can only use parts someone has cha
 
 A circuit that counts days or remembers a dose has to store a bit. The workbench uses two kinds of 1-bit register, and they trade stability against speed.
 
-A cold register stores the bit in DNA. A recombinase inverts a segment between attB and attP, and the orientation is the state. The segment carries a terminator, the T in the drawing: in one orientation it blocks the transcript from the promoter, in the other it lets it through. The integrase writes one orientation, and an excisionase, also called a recombination directionality factor, drives it back. The state survives dilution and division because it is part of the chromosome. Writing is slow, since the cell has to express the recombinase first.
+A cold register stores the bit in DNA. A recombinase inverts the segment between two attachment sites, and the orientation is the state. The segment carries a terminator, the T in the drawing: in one orientation it blocks the transcript from the promoter, in the other it lets it through. Because the sites are inverted, the reaction flips the segment rather than deleting it. The drawing uses a toy base sequence: attB is CAGT$\cdot$AT$\cdot$GGTA and the inverted attP is CTAG$\cdot$AT$\cdot$CACG. The integrase cuts at the shared core $O$ and swaps the arms next to the terminator, $B'$ and $P'$, so attB/attP become attL/attR and $T\!\rightarrow$ becomes $T\!\leftarrow$. The integrase alone writes. The same integrase with an excisionase, a recombination directionality factor, runs the swap back. The cassettes are schematic: Yang et al. drive the integrase from $P_{Bad}$ and build only the write array \cite{yang2014}; the reset branch follows Bonnet et al. \cite{bonnet2012}. The state survives dilution and division because it is part of the chromosome. Writing is slow, since the cell has to express the recombinase first.
 
+A hot register stores the bit in protein. The toggle memory is the canonical version: two repressors shut each other off, so the loop has two stable states. A transient input flips it from one state to the other, and the proteins hold the state as long as the cell transcribes them. It writes fast and can be read at any time, but it costs energy, it can flip on noise, and it is lost if the loop is broken.
+
+\clearpage
+\vspace*{\fill}
 \begin{figure}[H]
 \centering
-\resizebox{0.90\textwidth}{!}{%
+\resizebox{0.95\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
   \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,7.0) {1-BIT COLD REGISTER (DNA)};
   \draw[rule,line width=1.1pt] (0,6.2) -- (3.8,6.2);
@@ -308,45 +312,57 @@ A cold register stores the bit in DNA. A recombinase inverts a segment between a
   \node[draw=ink,fill=wash,minimum width=1.0cm,minimum height=0.4cm] at (2.3,6.2) {integrase};
   \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (3.25,6.2) {T};
   \node[below,text=muted,font=\tiny] at (0.7,5.84) {write};
-  \draw[rule,line width=1.1pt] (4.8,6.2) -- (8.6,6.2);
-  \node[draw=accent,fill=accentlight,minimum width=0.85cm,minimum height=0.4cm] at (5.5,6.2) {$P_{xis}$};
-  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (6.15,6.2) {};
-  \node[draw=ink,fill=wash,minimum width=1.2cm,minimum height=0.4cm] at (7.1,6.2) {excisionase};
-  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (8.2,6.2) {T};
-  \node[below,text=muted,font=\tiny] at (5.5,5.84) {reverse};
+  \draw[rule,line width=1.1pt] (4.2,6.2) -- (9.3,6.2);
+  \node[draw=accent,fill=accentlight,minimum width=0.85cm,minimum height=0.4cm] at (4.9,6.2) {$P_{xis}$};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (5.55,6.2) {};
+  \node[draw=ink,fill=wash,minimum width=1.5cm,minimum height=0.4cm,font=\tiny] at (6.7,6.2) {excisionase};
+  \node[draw=ink,fill=wash,minimum width=1.25cm,minimum height=0.4cm,font=\tiny] at (8.07,6.2) {integrase};
+  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (8.95,6.2) {T};
+  \node[below,text=muted,font=\tiny] at (4.9,5.84) {reverse};
 
-  \fill[accentlight,draw=accent!40,rounded corners=4pt] (1.35,4.14) rectangle (3.72,4.46);
-  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,4.85) {state 0};
-  \draw[rule,line width=1.0pt] (0,4.3) -- (6.0,4.3);
-  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,4.3) {$P_{state}$};
-  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (1.7,4.3) {attB};
-  \node[draw=warm,fill=warmlight,minimum width=0.55cm,minimum height=0.4cm,font=\tiny] at (2.55,4.3) {T$\rightarrow$};
-  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (3.35,4.3) {attP};
-  \node[draw=ink,fill=wash,minimum width=0.45cm,minimum height=0.4cm] at (4.2,4.3) {$q$};
-  \node[below,text=muted,font=\tiny] at (4.2,3.95) {$q=0$};
-  \draw[->,thick] (4.45,4.3) -- (5.2,4.3) node[right,text=ink] {carry};
-  \node[text=muted,font=\tiny] at (2.53,3.8) {invertible segment};
+  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,4.95) {state 0};
+  \node[anchor=south,text=muted,font=\tiny] at (2.5,4.9) {attB};
+  \node[anchor=south,text=muted,font=\tiny] at (5.9,4.9) {attP};
+  \fill[accentlight!45,draw=accent!40,dashed,line width=0.6pt,rounded corners=6pt] (2.65,4.05) rectangle (5.65,4.73);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.44cm] at (0.7,4.4) {$P_{state}$};
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.44cm] at (1.75,4.4) {$B$};
+  \node[draw=ink,fill=wash,minimum width=0.5cm,minimum height=0.44cm] at (2.5,4.4) {$O$};
+  \node[draw=accent,fill=white,minimum width=0.9cm,minimum height=0.44cm] at (3.25,4.4) {$B'$};
+  \node[draw=warm,fill=warmlight,minimum width=0.7cm,minimum height=0.44cm,font=\tiny] at (4.2,4.4) {$T\!\rightarrow$};
+  \node[draw=warm,fill=white,minimum width=0.9cm,minimum height=0.44cm] at (5.15,4.4) {$P'$};
+  \node[draw=ink,fill=wash,minimum width=0.5cm,minimum height=0.44cm] at (5.9,4.4) {$O$};
+  \node[draw=warm,fill=warmlight,minimum width=0.9cm,minimum height=0.44cm] at (6.65,4.4) {$P$};
+  \node[draw=ink,fill=wash,minimum width=0.5cm,minimum height=0.44cm] at (7.5,4.4) {$q$};
+  \node[below,text=muted,font=\tiny] at (7.5,4.05) {$q=0$};
+  \draw[->,thick] (7.8,4.4) -- (8.5,4.4) node[right,text=ink] {carry};
+  \draw[fail,dashed,line width=0.8pt] (2.77,4.05)--(2.77,4.73);
+  \draw[fail,dashed,line width=0.8pt] (5.62,4.05)--(5.62,4.73);
 
-  \fill[accentlight,draw=accent!40,rounded corners=4pt] (1.35,2.04) rectangle (3.72,2.36);
   \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,2.75) {state 1};
-  \draw[rule,line width=1.0pt] (0,2.2) -- (6.0,2.2);
-  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,2.2) {$P_{state}$};
-  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (1.7,2.2) {attP};
-  \node[draw=warm,fill=warmlight,minimum width=0.55cm,minimum height=0.4cm,font=\tiny] at (2.55,2.2) {T$\leftarrow$};
-  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (3.35,2.2) {attB};
-  \node[draw=ink,fill=wash,minimum width=0.45cm,minimum height=0.4cm] at (4.2,2.2) {$q$};
-  \node[below,text=muted,font=\tiny] at (4.2,1.85) {$q=1$};
-  \draw[->,thick] (4.45,2.2) -- (5.2,2.2) node[right,text=ink] {carry};
+  \fill[accentlight!45,draw=accent!40,dashed,line width=0.6pt,rounded corners=6pt] (2.65,1.85) rectangle (5.65,2.53);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.44cm] at (0.7,2.2) {$P_{state}$};
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.44cm] at (1.75,2.2) {$B$};
+  \node[draw=ink,fill=wash,minimum width=0.5cm,minimum height=0.44cm] at (2.5,2.2) {$O$};
+  \node[draw=warm,fill=white,minimum width=0.9cm,minimum height=0.44cm] at (3.25,2.2) {$P'$};
+  \node[draw=warm,fill=warmlight,minimum width=0.7cm,minimum height=0.44cm,font=\tiny] at (4.2,2.2) {$T\!\leftarrow$};
+  \node[draw=warm,fill=warmlight,minimum width=0.9cm,minimum height=0.44cm] at (5.15,2.2) {$P$};
+  \node[draw=ink,fill=wash,minimum width=0.5cm,minimum height=0.44cm] at (5.9,2.2) {$O$};
+  \node[draw=accent,fill=white,minimum width=0.9cm,minimum height=0.44cm] at (6.65,2.2) {$B'$};
+  \node[draw=ink,fill=wash,minimum width=0.5cm,minimum height=0.44cm] at (7.5,2.2) {$q$};
+  \node[below,text=muted,font=\tiny] at (7.5,1.85) {$q=1$};
+  \draw[->,thick] (7.8,2.2) -- (8.5,2.2) node[right,text=ink] {carry};
+  \node[anchor=north,text=muted,font=\tiny] at (2.5,1.55) {attL};
+  \node[anchor=north,text=muted,font=\tiny] at (5.9,1.55) {attR};
 
-  \draw[->,thick,warm] (6.4,4.05) -- (6.4,2.45);
-  \node[text=warm,font=\tiny,anchor=west] at (6.55,3.25) {int};
-  \draw[->,thick,accent] (7.3,2.45) -- (7.3,4.05);
-  \node[text=accent,font=\tiny,anchor=west] at (7.45,3.25) {xis};
+  \draw[-{Stealth[length=2.2mm,width=1.6mm]},warm,line width=1.8pt] (3.9,4.0) -- (3.9,2.6);
+  \node[text=warm,font=\tiny,anchor=east] at (3.75,3.3) {int};
+  \draw[-{Stealth[length=2.2mm,width=1.6mm]},accent,line width=1.8pt] (4.3,2.6) -- (4.3,4.0);
+  \node[text=accent,font=\tiny,anchor=west] at (4.45,3.3) {int + xis};
 \end{tikzpicture}%
 }
 
 \vspace{0.25cm}
-\resizebox{0.90\textwidth}{!}{%
+\resizebox{0.95\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
   \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,6.7) {1-BIT HOT REGISTER (PROTEIN)};
   \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,5.9) {state A};
@@ -381,13 +397,11 @@ A cold register stores the bit in DNA. A recombinase inverts a segment between a
   \node[text=accent,font=\tiny,anchor=west] at (8.05,4.3) {aTc};
 \end{tikzpicture}%
 }
-\caption{Two 1-bit registers. Top: the cold register stores the bit in DNA orientation. The integrase writes one orientation and the excisionase reverses it. Bottom: the hot register stores the bit in protein. Two repressors shut each other off, and IPTG or aTc flips the loop between its two stable states.}
+\caption{Two 1-bit registers. Top: the cold register stores the bit in DNA orientation. Bottom: the hot toggle register, flipped by IPTG or aTc.}
 \label{fig:registers}
 \end{figure}
-
-A hot register stores the bit in protein. The toggle memory is the canonical version: two repressors shut each other off, so the loop has two stable states. A transient input flips it from one state to the other, and the proteins hold the state as long as the cell transcribes them. It writes fast and can be read at any time, but it costs energy, it can flip on noise, and it is lost if the loop is broken.
-
-The workbench uses both. The counters that have to survive division use DNA registers. States that change within an experiment use the protein toggle.
+\vspace*{\fill}
+\clearpage
 
 \section{Analog logic}
 
@@ -828,6 +842,7 @@ Every design assembles into a backbone followed by cassettes. A cassette is prom
 \label{fig:construct}
 \end{figure}
 
+\clearpage
 \section{Limitations}
 
 The model is a design tool, not a validated strain model. The parameters are illustrative, not fitted to a strain. It is deterministic and well mixed, so it says nothing about cell-to-cell variability or phase noise, and it ignores resource competition, growth burden and feedback.
@@ -840,10 +855,11 @@ Promoter $K$ and $n$ values and expression strengths are design parameters. The 
 \renewcommand{\refname}{References}
 \small
 \begin{thebibliography}{99}
-\setlength{\itemsep}{0.1em}
+\setlength{\itemsep}{0pt}
 
 \bibitem{basu2005} Basu, S., Gerchman, Y., Collins, C. H., Arnold, F. H., \& Weiss, R. (2005). \href{https://www.nature.com/articles/nature03461.pdf}{A synthetic multicellular system for programmed pattern formation}. \emph{Nature, 434}, 1130--1134.
 
+\bibitem{bonnet2012} Bonnet, J., Subsoontorn, P., \& Endy, D. (2012). \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC3384180/pdf/pnas.1202344109.pdf}{Rewritable digital data storage in live cells via engineered control of recombination directionality}. \emph{PNAS, 109}, 8884--8889.
 \bibitem{chappell2015} Chappell, J., Takahashi, M. K., \& Lucks, J. B. (2015). \href{https://luckslab.org/wp-content/uploads/2019/10/chappell_takahashi_stars_nature_chem_bio_2015.pdf}{Creating small transcription activating RNAs}. \emph{Nature Chemical Biology, 11}, 214--220.
 
 \bibitem{daniel2013} Daniel, R., Rubens, J. R., Sarpeshkar, R., \& Lu, T. K. (2013). \href{https://www.nature.com/articles/nature12148.pdf}{Synthetic analog computation in living cells}. \emph{Nature, 497}, 698--702.
