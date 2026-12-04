@@ -301,85 +301,81 @@ A hot register stores the bit in protein. The toggle memory is the canonical ver
 
 \begin{figure}[!ht]
 \centering
-\resizebox{0.82\textwidth}{!}{%
+\resizebox{0.95\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
-  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,7.0) {COLD REGISTER (DNA)};
+  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,7.0) {1-BIT COLD REGISTER (DNA)};
   \draw[rule,line width=1.1pt] (0,6.2) -- (3.8,6.2);
   \node[draw=accent,fill=accentlight,minimum width=0.85cm,minimum height=0.4cm] at (0.7,6.2) {$P_{int}$};
   \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (1.35,6.2) {};
-  \node[draw=ink,fill=wash,minimum width=1.2cm,minimum height=0.4cm] at (2.3,6.2) {integrase};
-  \node[draw=warm,fill=warmlight,minimum width=0.45cm,minimum height=0.4cm,font=\tiny] at (3.15,6.2) {T};
+  \node[draw=ink,fill=wash,minimum width=1.0cm,minimum height=0.4cm] at (2.3,6.2) {integrase};
+  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (3.25,6.2) {T};
   \node[below,text=muted,font=\tiny] at (0.7,5.84) {write};
   \draw[rule,line width=1.1pt] (4.8,6.2) -- (8.6,6.2);
   \node[draw=accent,fill=accentlight,minimum width=0.85cm,minimum height=0.4cm] at (5.5,6.2) {$P_{xis}$};
   \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (6.15,6.2) {};
-  \node[draw=ink,fill=wash,minimum width=1.4cm,minimum height=0.4cm] at (7.1,6.2) {excisionase};
-  \node[draw=warm,fill=warmlight,minimum width=0.45cm,minimum height=0.4cm,font=\tiny] at (8.0,6.2) {T};
+  \node[draw=ink,fill=wash,minimum width=1.2cm,minimum height=0.4cm] at (7.1,6.2) {excisionase};
+  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (8.2,6.2) {T};
   \node[below,text=muted,font=\tiny] at (5.5,5.84) {reverse};
 
-  \fill[accentlight,draw=accent!40,rounded corners=4pt] (1.35,4.06) rectangle (3.72,4.34);
-  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,4.75) {state 0};
-  \draw[rule,line width=1.0pt] (0,4.2) -- (6.0,4.2);
-  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,4.2) {$P_{state}$};
-  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (1.7,4.2) {attB};
-  \node[draw=warm,fill=warmlight,minimum width=0.55cm,minimum height=0.4cm,font=\tiny] at (2.55,4.2) {T$\rightarrow$};
-  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (3.35,4.2) {attP};
-  \node[draw=ink,fill=wash,minimum width=0.45cm,minimum height=0.4cm] at (4.2,4.2) {$q$};
-  \node[below,text=muted,font=\tiny] at (4.2,3.85) {$q=0$};
-  \draw[->,thick] (4.45,4.2) -- (5.2,4.2) node[right,text=ink] {carry};
-  \node[text=muted,font=\tiny] at (2.53,3.85) {invertible segment};
+  \fill[accentlight,draw=accent!40,rounded corners=4pt] (1.35,4.14) rectangle (3.72,4.46);
+  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,4.85) {state 0};
+  \draw[rule,line width=1.0pt] (0,4.3) -- (6.0,4.3);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,4.3) {$P_{state}$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (1.7,4.3) {attB};
+  \node[draw=warm,fill=warmlight,minimum width=0.55cm,minimum height=0.4cm,font=\tiny] at (2.55,4.3) {T$\rightarrow$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (3.35,4.3) {attP};
+  \node[draw=ink,fill=wash,minimum width=0.45cm,minimum height=0.4cm] at (4.2,4.3) {$q$};
+  \node[below,text=muted,font=\tiny] at (4.2,3.95) {$q=0$};
+  \draw[->,thick] (4.45,4.3) -- (5.2,4.3) node[right,text=ink] {carry};
+  \node[text=muted,font=\tiny] at (2.53,3.8) {invertible segment};
 
-  \fill[accentlight,draw=accent!40,rounded corners=4pt] (1.35,2.16) rectangle (3.72,2.44);
-  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,2.85) {state 1};
-  \draw[rule,line width=1.0pt] (0,2.3) -- (6.0,2.3);
-  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,2.3) {$P_{state}$};
-  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (1.7,2.3) {attP};
-  \node[draw=warm,fill=warmlight,minimum width=0.55cm,minimum height=0.4cm,font=\tiny] at (2.55,2.3) {T$\leftarrow$};
-  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (3.35,2.3) {attB};
-  \node[draw=ink,fill=wash,minimum width=0.45cm,minimum height=0.4cm] at (4.2,2.3) {$q$};
-  \node[below,text=muted,font=\tiny] at (4.2,1.95) {$q=1$};
-  \draw[->,thick] (4.45,2.3) -- (5.2,2.3) node[right,text=ink] {carry};
+  \fill[accentlight,draw=accent!40,rounded corners=4pt] (1.35,2.04) rectangle (3.72,2.36);
+  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,2.75) {state 1};
+  \draw[rule,line width=1.0pt] (0,2.2) -- (6.0,2.2);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,2.2) {$P_{state}$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (1.7,2.2) {attP};
+  \node[draw=warm,fill=warmlight,minimum width=0.55cm,minimum height=0.4cm,font=\tiny] at (2.55,2.2) {T$\leftarrow$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (3.35,2.2) {attB};
+  \node[draw=ink,fill=wash,minimum width=0.45cm,minimum height=0.4cm] at (4.2,2.2) {$q$};
+  \node[below,text=muted,font=\tiny] at (4.2,1.85) {$q=1$};
+  \draw[->,thick] (4.45,2.2) -- (5.2,2.2) node[right,text=ink] {carry};
 
-  \draw[->,thick,warm] (6.4,4.0) -- (6.4,2.6);
-  \node[text=warm,font=\tiny,anchor=west] at (6.55,3.3) {int};
-  \draw[->,thick,accent] (7.3,2.6) -- (7.3,4.0);
-  \node[text=accent,font=\tiny,anchor=west] at (7.45,3.3) {xis};
+  \draw[->,thick,warm] (6.4,4.05) -- (6.4,2.45);
+  \node[text=warm,font=\tiny,anchor=west] at (6.55,3.25) {int};
+  \draw[->,thick,accent] (7.3,2.45) -- (7.3,4.05);
+  \node[text=accent,font=\tiny,anchor=west] at (7.45,3.25) {xis};
 \end{tikzpicture}%
 }
-\caption{A 1-bit cold register stores the bit in DNA orientation. The integrase writes one orientation and the excisionase reverses it.}
-\label{fig:cold}
-\end{figure}
 
-\begin{figure}[!ht]
-\centering
-\resizebox{0.82\textwidth}{!}{%
+\vspace{0.25cm}
+\resizebox{0.95\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
-  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,6.7) {HOT REGISTER (PROTEIN)};
+  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,6.7) {1-BIT HOT REGISTER (PROTEIN)};
   \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,5.9) {state A};
   \draw[rule,line width=1.0pt] (0,5.2) -- (6.7,5.2);
   \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,5.2) {$P_{tet}$};
   \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (1.35,5.2) {};
   \node[draw=accent,fill=accentlight,minimum width=0.75cm,minimum height=0.4cm] at (2.2,5.2) {LacI};
-  \node[draw=warm,fill=warmlight,minimum width=0.45cm,minimum height=0.4cm,font=\tiny] at (2.95,5.2) {T};
+  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (3.05,5.2) {T};
   \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (4.0,5.2) {$P_{lac}$};
   \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (4.65,5.2) {};
   \node[draw=ink,fill=white,minimum width=0.75cm,minimum height=0.4cm] at (5.5,5.2) {TetR};
-  \node[draw=warm,fill=warmlight,minimum width=0.45cm,minimum height=0.4cm,font=\tiny] at (6.25,5.2) {T};
-  \draw[-{Bar},thick] (2.2,5.45) .. controls (2.9,5.85) and (3.3,5.85) .. (4.0,5.45);
-  \node[text=muted,font=\tiny] at (3.1,5.95) {LacI represses $P_{lac}$};
+  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (6.35,5.2) {T};
+  \draw[-{Bar},thick] (2.2,5.45) .. controls (2.8,6.0) and (3.4,6.0) .. (4.0,5.45);
+  \node[text=muted,font=\tiny] at (3.1,6.1) {LacI represses $P_{lac}$};
 
   \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,4.1) {state B};
   \draw[rule,line width=1.0pt] (0,3.4) -- (6.7,3.4);
   \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,3.4) {$P_{tet}$};
   \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (1.35,3.4) {};
   \node[draw=ink,fill=white,minimum width=0.75cm,minimum height=0.4cm] at (2.2,3.4) {LacI};
-  \node[draw=warm,fill=warmlight,minimum width=0.45cm,minimum height=0.4cm,font=\tiny] at (2.95,3.4) {T};
+  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (3.05,3.4) {T};
   \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (4.0,3.4) {$P_{lac}$};
   \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (4.65,3.4) {};
   \node[draw=accent,fill=accentlight,minimum width=0.75cm,minimum height=0.4cm] at (5.5,3.4) {TetR};
-  \node[draw=warm,fill=warmlight,minimum width=0.45cm,minimum height=0.4cm,font=\tiny] at (6.25,3.4) {T};
-  \draw[-{Bar},thick] (5.5,3.65) .. controls (4.0,4.45) and (1.8,4.45) .. (0.7,3.65);
-  \node[text=muted,font=\tiny] at (3.1,4.5) {TetR represses $P_{tet}$};
+  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (6.35,3.4) {T};
+  \draw[-{Bar},thick] (5.5,3.65) .. controls (4.0,4.5) and (1.8,4.5) .. (0.7,3.65);
+  \node[text=muted,font=\tiny] at (3.1,4.6) {TetR represses $P_{tet}$};
 
   \draw[->,thick,warm] (7.2,4.9) -- (7.2,3.7);
   \node[text=warm,font=\tiny,anchor=west] at (7.35,4.3) {IPTG};
@@ -387,8 +383,8 @@ A hot register stores the bit in protein. The toggle memory is the canonical ver
   \node[text=accent,font=\tiny,anchor=west] at (8.05,4.3) {aTc};
 \end{tikzpicture}%
 }
-\caption{A 1-bit hot register stores the bit in protein. Two repressors shut each other off, and IPTG or aTc flips the loop between its two stable states.}
-\label{fig:hot}
+\caption{Two 1-bit registers. Top: the cold register stores the bit in DNA orientation. The integrase writes one orientation and the excisionase reverses it. Bottom: the hot register stores the bit in protein. Two repressors shut each other off, and IPTG or aTc flips the loop between its two stable states.}
+\label{fig:registers}
 \end{figure}
 
 The workbench uses both. The counters that have to survive division use DNA registers. States that change within an experiment use the protein toggle.
