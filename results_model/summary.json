@@ -1,0 +1,204 @@
+[
+  {
+    "name": "iffl",
+    "title": "Incoherent feed-forward: A activates B and C; B represses C",
+    "n_signals": 3,
+    "feasible": true,
+    "pool_load": 0.5215,
+    "strategy": "exhaustive",
+    "nodes": [
+      {
+        "name": "A",
+        "tag": "AANDENYALAA",
+        "vmax_req": 99.03,
+        "max_u": 0.334,
+        "max_atc": 34.9,
+        "status": "feasible"
+      },
+      {
+        "name": "B",
+        "tag": "AANDENYALAA",
+        "vmax_req": 73.53,
+        "max_u": 0.189,
+        "max_atc": 23.49,
+        "status": "feasible"
+      },
+      {
+        "name": "C",
+        "tag": "intermediate",
+        "vmax_req": 63.73,
+        "max_u": 0.279,
+        "max_atc": 30.53,
+        "status": "feasible"
+      }
+    ]
+  },
+  {
+    "name": "cascade",
+    "title": "Three-stage activation cascade",
+    "n_signals": 3,
+    "feasible": true,
+    "pool_load": 0.5615,
+    "strategy": "exhaustive",
+    "nodes": [
+      {
+        "name": "A",
+        "tag": "intermediate",
+        "vmax_req": 125.33,
+        "max_u": 0.564,
+        "max_atc": 56.4,
+        "status": "feasible"
+      },
+      {
+        "name": "B",
+        "tag": "LAA-LAA",
+        "vmax_req": 74.49,
+        "max_u": 0.508,
+        "max_atc": 50.27,
+        "status": "feasible"
+      },
+      {
+        "name": "C",
+        "tag": "AANDENYALAA",
+        "vmax_req": 88.55,
+        "max_u": 0.174,
+        "max_atc": 22.24,
+        "status": "feasible"
+      }
+    ]
+  },
+  {
+    "name": "timed",
+    "title": "Temporal conditions: B is gated 20\u201380 min; C starts after 90 min",
+    "n_signals": 3,
+    "feasible": true,
+    "pool_load": 0.4911,
+    "strategy": "exhaustive",
+    "nodes": [
+      {
+        "name": "A",
+        "tag": "AANDENYALAA",
+        "vmax_req": 0.0,
+        "max_u": 0.356,
+        "max_atc": 36.63,
+        "status": "feasible"
+      },
+      {
+        "name": "B",
+        "tag": "LAA-LAA",
+        "vmax_req": 184.13,
+        "max_u": 0.477,
+        "max_atc": 47.21,
+        "status": "feasible"
+      },
+      {
+        "name": "C",
+        "tag": "AANDENYALAA",
+        "vmax_req": 0.0,
+        "max_u": 0.226,
+        "max_atc": 26.41,
+        "status": "feasible"
+      }
+    ]
+  },
+  {
+    "name": "additive6",
+    "title": "Additive six-node chain built with Python `+`",
+    "n_signals": 6,
+    "feasible": true,
+    "pool_load": 0.6758,
+    "strategy": "greedy",
+    "nodes": [
+      {
+        "name": "A",
+        "tag": "LAA-LAA",
+        "vmax_req": 139.07,
+        "max_u": 0.773,
+        "max_atc": 91.62,
+        "status": "feasible"
+      },
+      {
+        "name": "B1",
+        "tag": "LAA-LAA",
+        "vmax_req": 112.66,
+        "max_u": 0.366,
+        "max_atc": 37.46,
+        "status": "feasible"
+      },
+      {
+        "name": "B2",
+        "tag": "LAA-LAA",
+        "vmax_req": 93.98,
+        "max_u": 0.308,
+        "max_atc": 32.77,
+        "status": "feasible"
+      },
+      {
+        "name": "B3",
+        "tag": "intermediate",
+        "vmax_req": 98.31,
+        "max_u": 0.195,
+        "max_atc": 23.98,
+        "status": "feasible"
+      },
+      {
+        "name": "B4",
+        "tag": "intermediate",
+        "vmax_req": 83.2,
+        "max_u": 0.216,
+        "max_atc": 25.6,
+        "status": "feasible"
+      },
+      {
+        "name": "B5",
+        "tag": "AANDENYALAA",
+        "vmax_req": 88.55,
+        "max_u": 0.138,
+        "max_atc": 19.27,
+        "status": "feasible"
+      }
+    ]
+  },
+  {
+    "name": "parallel",
+    "title": "Parallel branches recombine into D",
+    "n_signals": 4,
+    "feasible": true,
+    "pool_load": 0.5919,
+    "strategy": "exhaustive",
+    "nodes": [
+      {
+        "name": "A",
+        "tag": "intermediate",
+        "vmax_req": 106.97,
+        "max_u": 0.454,
+        "max_atc": 45.09,
+        "status": "feasible"
+      },
+      {
+        "name": "B",
+        "tag": "LAA-LAA",
+        "vmax_req": 64.67,
+        "max_u": 0.368,
+        "max_atc": 37.66,
+        "status": "feasible"
+      },
+      {
+        "name": "C",
+        "tag": "intermediate",
+        "vmax_req": 63.73,
+        "max_u": 0.295,
+        "max_atc": 31.77,
+        "status": "feasible"
+      },
+      {
+        "name": "D",
+        "tag": "LAA-LAA",
+        "vmax_req": 55.0,
+        "max_u": 0.278,
+        "max_atc": 30.43,
+        "status": "feasible"
+      }
+    ]
+  }
+]

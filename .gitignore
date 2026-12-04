@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+webapp/node_modules/
+webapp/dist/
+webapp/.vite/

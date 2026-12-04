@@ -1,0 +1,859 @@
+\documentclass[14pt,a4paper]{extarticle}
+
+\usepackage[a4paper,left=1.9cm,right=1.9cm,top=2.6cm,bottom=2.6cm,headheight=22pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{SourceSerif4-Regular.ttf}[
+  Path=/Users/adi.salimgereyev/Library/Fonts/,
+  BoldFont=SourceSerif4-Bold.ttf,
+  ItalicFont=SourceSerif4-Italic.ttf,
+  BoldItalicFont=SourceSerif4-BoldItalic.ttf,
+  Ligatures=TeX
+]
+\setsansfont{Avenir Next}[Ligatures=TeX]
+\setmonofont{Menlo}[Scale=0.86]
+
+\usepackage{amsmath}
+\usepackage{unicode-math}
+\setmathfont{STIXTwoMath-Regular.otf}
+
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,shapes.gates.logic.US,circuits.logic.US,decorations.pathreplacing,backgrounds,fit,matrix}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\setlength{\emergencystretch}{5em}
+
+\definecolor{ink}{HTML}{1C2430}
+\definecolor{accent}{HTML}{2F6F6B}
+\definecolor{accentlight}{HTML}{DCE9E5}
+\definecolor{warm}{HTML}{B5651D}
+\definecolor{warmlight}{HTML}{F3E4D7}
+\definecolor{fail}{HTML}{B3564A}
+\definecolor{faillight}{HTML}{EFD9D4}
+\definecolor{wash}{HTML}{F2F5F2}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{rule}{HTML}{D8DED9}
+\definecolor{light}{HTML}{C9D6D1}
+\definecolor{cream}{HTML}{F5F3EC}
+
+\newcommand{\cyes}[2]{\begin{scope}[shift={(#1,#2)}]\fill[accent] (0,0) circle (2.2pt);\node[anchor=west,text=muted,font=\sffamily\tiny] at (0.18,0) {yes};\end{scope}}
+\newcommand{\ctag}[2]{\begin{scope}[shift={(#1,#2)}]\draw[warm,thick] (0,0) circle (2.2pt);\node[anchor=west,text=muted,font=\sffamily\tiny] at (0.18,0) {tag};\end{scope}}
+\newcommand{\cprom}[2]{\begin{scope}[shift={(#1,#2)}]\draw[fail,thick] (0,0) circle (2.2pt);\node[anchor=west,text=muted,font=\sffamily\tiny] at (0.18,0) {prom};\end{scope}}
+\newcommand{\cboth}[2]{\begin{scope}[shift={(#1,#2)}]\draw[fail,thick] (0,0) circle (2.2pt);\fill[fail] (0,0) circle (1.1pt);\node[anchor=west,text=muted,font=\sffamily\tiny] at (0.18,0) {both};\end{scope}}
+
+\lstdefinestyle{synapse}{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{accent}\bfseries,
+  commentstyle=\color{muted}\itshape,
+  stringstyle=\color{ink},
+  numbers=left,
+  numberstyle=\tiny\color{muted},
+  numbersep=6pt,
+  frame=none,
+  xleftmargin=1.6em,
+  framexleftmargin=1.6em,
+  showstringspaces=false,
+  breaklines=true,
+  columns=fullflexible,
+  captionpos=b,
+  aboveskip=0.7em,
+  belowskip=0.7em,
+}
+\lstset{style=synapse}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  urlcolor=accent,
+  pdftitle={SYNAPSE},
+  pdfauthor={Adi Salimgereyev}
+}
+
+\titleformat{\section}
+  {\sffamily\Large\bfseries\color{ink}}
+  {\textcolor{accent}{\thesection}}{0.6em}{}
+  [\vspace{0.35em}{\color{rule}\titlerule[0.5pt]}]
+\titlespacing*{\section}{0pt}{2.4ex plus 0.5ex minus 0.2ex}{1.0ex}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{accent}}{}{0em}{}
+\titlespacing*{\subsection}{0pt}{1.8ex plus 0.3ex}{0.6ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{muted}SYNAPSE}
+\fancyhead[R]{\sffamily\footnotesize\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rule}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}}
+
+\captionsetup{
+  font={small,sf},
+  labelfont={sf,bf,color=accent},
+  labelsep=period,
+  justification=raggedright,
+  singlelinecheck=false
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\renewcommand{\baselinestretch}{1.08}
+\setlength{\emergencystretch}{5em}
+\widowpenalty=10000
+\clubpenalty=10000
+
+\begin{document}
+
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[cream] (current page.south west) rectangle (current page.north east);
+  \draw[rule,line width=0.5pt] ([xshift=2.6cm,yshift=27.4cm]current page.south west) -- ([xshift=18.4cm,yshift=27.4cm]current page.south west);
+  \node[anchor=west,text=muted] at ([xshift=2.6cm,yshift=26.4cm]current page.south west) {\sffamily\small GE1510 Cell and Molecular Biology};
+  \node[anchor=west,text=ink] at ([xshift=2.6cm,yshift=22.0cm]current page.south west) {\fontsize{48}{52}\selectfont\bfseries SYNAPSE};
+  \node[anchor=west,text=accent,align=left,font=\sffamily\fontsize{15}{19}\selectfont] at ([xshift=2.6cm,yshift=19.9cm]current page.south west) {Synthetic Yield Network for\\Analog Programming and\\Sequence Engineering};
+  \node[anchor=west] at ([xshift=2.6cm,yshift=16.4cm]current page.south west) {\href{https://abs0luty.github.io/synapse/}{\begingroup\setlength{\fboxsep}{7pt}\colorbox{ink}{\textcolor{white}{\sffamily\small Open the workbench \;\;$\rightarrow$}}\endgroup}};
+  \node at ([xshift=15.4cm,yshift=17.0cm]current page.south west) {\includegraphics[width=8.4cm]{prokaryote-cell-teal.png}};
+  \node[text=muted,font=\sffamily\scriptsize] at ([xshift=15.4cm,yshift=12.7cm]current page.south west) {E. coli K-12, the reference chassis};
+  \draw[rule,line width=0.5pt] ([xshift=2.6cm,yshift=4.2cm]current page.south west) -- ([xshift=18.4cm,yshift=4.2cm]current page.south west);
+  \node[anchor=west,text=ink,font=\sffamily\large] at ([xshift=2.6cm,yshift=3.2cm]current page.south west) {Adi Salimgereyev};
+  \node[anchor=west,text=muted,font=\sffamily\small] at ([xshift=2.6cm,yshift=2.4cm]current page.south west) {4 December 2026};
+\end{tikzpicture}
+\end{titlepage}
+
+\section{How this started}
+
+For my biology project I wanted to make plants grow in drought, as a complement to the Hydrosome iGEM project. The plan was to switch off ACC deaminase in a soil bacterium as the soil dried. A 2025 study found that deleting this enzyme makes the plant close its stomata and save water \cite{hecht2025}. The circuit was a TetR-repressed promoter and an ssrA tag. I wanted the enzyme gone as soon as the soil dried. Suppressing transcription only stops new protein. Whatever is already in the cell stays there, and when the soil dries the bacteria stop growing, dilution stops, and the enzyme is still around when the plant needs it gone.
+
+The fix was a second layer. The ssrA tag marks a protein for destruction. ClpX unfolds it and feeds it into ClpP. Transcription sets the rise, degradation sets the fall. That solved the lifetime problem. The plant still had problems the tag could not fix.
+
+Ethylene is a gas. It diffuses out of the leaf, its concentration is hard to set and hard to measure, and the drought response runs through several hormones at once (ABA, ethylene, cytokinin and auxin) with crosstalk at every step. ACC deaminase changes one node in that network, and the readout I cared about, water use, sits several steps away. Soil adds its own variability. Even a perfect promoter would have been a small lever on a messy system, so the plant was the wrong chassis for the question I actually wanted to ask.
+
+The question was bigger than the plant. A promoter is a production knob. It cannot delete what is already there. Once a circuit has to switch states, remember an event, count time or compare two signals, transcription alone is not enough, so \textbf{synthetic biology eventually needs logic}: gates that combine signals, clocks that keep time and degradation that clears the old state.
+
+Synthetic biology is also moving toward computation. AI models now design proteins and predict promoter strength, and the field is starting to treat cells as programmable systems. The missing piece is an abstraction layer that handles the logic with cell mechanisms, so you program the behaviour and not the DNA, the way a programming language hides the machine code. Around then I found Cello, which compiled Boolean logic into DNA and assigned gates from a characterized library \cite{nielsen2016}. I read the research, experimented a little and laid some groundwork for potential instruments like this. This draft I called SYNAPSE.
+
+It is a compiler, a simulator and a construct workbench for temporal gene circuits.
+
+\section{Logic gates}
+
+A promoter is a gate. A repressor protein binds an operator in the promoter and blocks RNA polymerase. An inducer pulls the repressor off and transcription starts. One operator is a NOT gate: the output is high when the repressor is absent. Two operators on one promoter make a NOR gate: the promoter is off if either repressor is bound. NOR and NOT are enough to express every Boolean function, so the rest of the gate set is a composition.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[>=Latex,font=\sffamily\tiny,x=1cm,y=1cm,scale=1.2,transform shape]
+  % ---------- NOT ----------
+  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,8.4) {NOT};
+  \draw[rule,line width=1.2pt] (0,7.0) -- (4.9,7.0);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.8,7.0) {$P_{tet}$};
+  \node[draw=ink,fill=white,minimum width=0.24cm,minimum height=0.4cm,inner sep=0pt] at (1.5,7.0) {};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (2.0,7.0) {};
+  \node[draw=ink,fill=wash,minimum width=1.25cm,minimum height=0.4cm] at (2.95,7.0) {sfGFP};
+  \draw[ink,line width=0.6pt] (3.7,6.8) -- (3.7,7.2);
+  \draw[ink,line width=0.6pt] (3.61,7.2) -- (3.79,7.2);
+  \node[circle,draw=ink,fill=white,minimum size=0.6cm,inner sep=0pt] (t1) at (1.5,7.95) {TetR};
+  \draw[->,thick] (t1.south) -- (1.5,7.22);
+  \node at (0.6,6.15) {TetR}; \node at (1.6,6.15) {sfGFP};
+  \draw[rule] (0.3,6.03) -- (1.9,6.03);
+  \node at (0.6,5.82) {0}; \node at (1.6,5.82) {1};
+  \node at (0.6,5.60) {1}; \node at (1.6,5.60) {0};
+
+  % ---------- NOR ----------
+  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (5.8,8.4) {NOR};
+  \draw[rule,line width=1.2pt] (5.8,7.0) -- (10.9,7.0);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (6.6,7.0) {$P_{lac}$};
+  \node[draw=ink,fill=white,minimum width=0.22cm,minimum height=0.4cm,inner sep=0pt] at (7.3,7.0) {};
+  \node[draw=ink,fill=white,minimum width=0.22cm,minimum height=0.4cm,inner sep=0pt] at (7.58,7.0) {};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (8.0,7.0) {};
+  \node[draw=ink,fill=wash,minimum width=1.25cm,minimum height=0.4cm] at (8.95,7.0) {sfGFP};
+  \draw[ink,line width=0.6pt] (9.7,6.8) -- (9.7,7.2);
+  \draw[ink,line width=0.6pt] (9.61,7.2) -- (9.79,7.2);
+  \node[circle,draw=ink,fill=white,minimum size=0.6cm,inner sep=0pt] (t2) at (7.15,7.9) {TetR};
+  \node[circle,draw=ink,fill=white,minimum size=0.6cm,inner sep=0pt] (l2) at (7.8,8.15) {LacI};
+  \draw[->,thick] (t2.south) -- (7.3,7.22);
+  \draw[->,thick] (l2.south) -- (7.58,7.22);
+  \node at (6.2,6.15) {TetR}; \node at (6.9,6.15) {LacI}; \node at (7.7,6.15) {sfGFP};
+  \draw[rule] (5.9,6.03) -- (8.15,6.03);
+  \node at (6.2,5.82) {0}; \node at (6.9,5.82) {0}; \node at (7.7,5.82) {1};
+  \node at (6.2,5.60) {0}; \node at (6.9,5.60) {1}; \node at (7.7,5.60) {0};
+  \node at (6.2,5.38) {1}; \node at (6.9,5.38) {0}; \node at (7.7,5.38) {0};
+  \node at (6.2,5.16) {1}; \node at (6.9,5.16) {1}; \node at (7.7,5.16) {0};
+
+  % ---------- AND ----------
+  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,4.5) {AND};
+  \draw[rule,line width=1.2pt] (0,3.0) -- (10.6,3.0);
+  \node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.4cm] at (0.7,3.0) {$P_{tet}$};
+  \node[draw=ink,fill=white,minimum width=0.24cm,minimum height=0.4cm,inner sep=0pt] at (1.35,3.0) {};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (1.7,3.0) {};
+  \node[draw=ink,fill=wash,minimum width=0.6cm,minimum height=0.4cm] at (2.3,3.0) {cI};
+  \draw[ink,line width=0.6pt] (2.8,2.8) -- (2.8,3.2);
+  \draw[ink,line width=0.6pt] (2.71,3.2) -- (2.89,3.2);
+  \node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.4cm] at (3.55,3.0) {$P_{lac}$};
+  \node[draw=ink,fill=white,minimum width=0.24cm,minimum height=0.4cm,inner sep=0pt] at (4.2,3.0) {};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (4.55,3.0) {};
+  \node[draw=ink,fill=wash,minimum width=0.75cm,minimum height=0.4cm] at (5.2,3.0) {PhlF};
+  \draw[ink,line width=0.6pt] (5.75,2.8) -- (5.75,3.2);
+  \draw[ink,line width=0.6pt] (5.66,3.2) -- (5.84,3.2);
+  \node[draw=accent,fill=accentlight,minimum width=0.7cm,minimum height=0.4cm] at (6.55,3.0) {$P_R$};
+  \node[draw=ink,fill=white,minimum width=0.2cm,minimum height=0.4cm,inner sep=0pt] at (7.1,3.0) {};
+  \node[draw=ink,fill=white,minimum width=0.2cm,minimum height=0.4cm,inner sep=0pt] at (7.36,3.0) {};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (7.78,3.0) {};
+  \node[draw=ink,fill=wash,minimum width=1.2cm,minimum height=0.4cm] at (8.7,3.0) {sfGFP};
+  \draw[ink,line width=0.6pt] (9.5,2.8) -- (9.5,3.2);
+  \draw[ink,line width=0.6pt] (9.41,3.2) -- (9.59,3.2);
+  \node[circle,draw=ink,fill=white,minimum size=0.6cm,inner sep=0pt] (t3) at (1.35,3.9) {TetR};
+  \node[circle,draw=ink,fill=white,minimum size=0.6cm,inner sep=0pt] (l3) at (4.2,3.9) {LacI};
+  \node[circle,draw=ink,fill=white,minimum size=0.6cm,inner sep=0pt] (c3) at (7.0,3.9) {cI};
+  \node[circle,draw=ink,fill=white,minimum size=0.6cm,inner sep=0pt] (p3) at (7.75,3.9) {PhlF};
+  \draw[->,thick] (t3.south) -- (1.35,3.22);
+  \draw[->,thick] (l3.south) -- (4.2,3.22);
+  \draw[->,thick] (c3.south) -- (7.1,3.22);
+  \draw[->,thick] (p3.south) -- (7.36,3.22);
+  \node at (10.7,3.80) {TetR}; \node at (11.35,3.80) {LacI}; \node at (12.1,3.80) {sfGFP};
+  \draw[rule] (10.45,3.68) -- (12.55,3.68);
+  \node at (10.7,3.46) {0}; \node at (11.35,3.46) {0}; \node at (12.1,3.46) {0};
+  \node at (10.7,3.24) {0}; \node at (11.35,3.24) {1}; \node at (12.1,3.24) {0};
+  \node at (10.7,3.02) {1}; \node at (11.35,3.02) {0}; \node at (12.1,3.02) {0};
+  \node at (10.7,2.80) {1}; \node at (11.35,2.80) {1}; \node at (12.1,2.80) {1};
+\end{tikzpicture}%
+}
+\caption{Three gates built from repressors, each with its truth table. NOT uses one operator, NOR two, and AND two NOT stages feeding a NOR.}
+\label{fig:gatesdna}
+\end{figure}
+
+
+Figure~\ref{fig:gatesdna} shows three gates at the DNA level. A NOT gate is one operator in front of a promoter. A NOR gate is two operators on one promoter. An AND gate is two NOT gates feeding a NOR. Each row carries the truth table. The promoter-operator pair is the gate, the coding sequence is the output, and the terminator ends the transcript. A circuit is a sequence of these units, wired by the proteins they make.
+
+
+
+The compiler takes a truth table and searches a NOR/NOT network, so any Boolean function is a composition of these gates. Larger circuits use the same path: the workbench's 4-bit ripple-carry adder compiles to 17 gates and 29,579 bp, and the demo is at \href{https://abs0luty.github.io/synapse/#/four_bit_binary_adder}{\texttt{abs0luty.github.io/synapse}} (the 4-bit adder example). None of this works without a library of repressors that ignore each other.
+
+\section{The library is the bottleneck}
+
+
+
+A circuit is built from repressors and the promoters they bind. The number of independent parts sets the size of the circuits you can build. Two repressors are orthogonal when each ignores the other's promoter. It is a key-and-lock problem. A key that opens several locks cannot build a private connection, and a promoter that responds to several repressors cannot be used as a clean gate. The TetR family is the best-characterized source. Stanton et al. mined 73 TetR homologs from prokaryotic genomes and found 16 repressor-promoter pairs that work in \emph{E. coli} with little cross-talk. The same work estimated that about 130 helix-turn-helix repressors could coexist without interfering \cite{stanton2014}. That is a ceiling, not a validated library.
+
+Three routes could extend the vocabulary. Natural orthologs add characterized pairs from other genomes, but each pair needs its operator and cross-reactivity measured. Engineered specificity mutates DNA-binding domains and their operators, but every variant must be screened against the existing set. RNA and CRISPR regulators add translational and transcriptional control. Toehold switches have 26 validated orthogonal switches from an in silico library of 144 \cite{green2014}. STARs add a translational layer \cite{chappell2015}. CRISPRi could address thousands of targets in principle \cite{qi2013}, but the shared dCas9 pool limits it: Zhang and Voigt characterized 30 orthogonal sgRNA gates and found the dynamic range fell below 10-fold after about 15 sgRNAs in one cell \cite{zhang2018}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=0.42cm,y=0.42cm,font=\sffamily\tiny,scale=1.12,transform shape]
+  % 16 x 16 orthogonality matrix
+  \foreach \i in {1,...,16} {
+    \foreach \j in {1,...,16} {
+      \fill[wash] (\i,\j) rectangle ++(0.9,0.9);
+    }
+  }
+  \foreach \i in {1,...,16} {
+    \fill[accent] (\i,\i) rectangle ++(0.9,0.9);
+  }
+  % a few measured cross-talk cells
+  \fill[warmlight] (2,5) rectangle ++(0.9,0.9);
+  \fill[warmlight] (5,2) rectangle ++(0.9,0.9);
+  \fill[warmlight] (7,11) rectangle ++(0.9,0.9);
+  \fill[warmlight] (11,7) rectangle ++(0.9,0.9);
+  % labels for the first eight
+  \foreach \i/\name in {1/TetR,2/PhlF,3/SrpR,4/AmtR,5/QacR,6/BM3R1,7/IcaRA,8/PsrA} {
+    \node[rotate=55,anchor=east,text=muted] at (\i+0.95,0.95) {\name};
+    \node[anchor=east,text=muted] at (0.85,\i+0.45) {\name};
+  }
+  \foreach \i in {9,...,16} {
+    \node[rotate=55,anchor=east,text=muted] at (\i+0.95,0.95) {R\i};
+    \node[anchor=east,text=muted] at (0.85,\i+0.45) {R\i};
+  }
+  % legend
+  \fill[accent] (18.2,14.2) rectangle ++(1.1,1.1);
+  \node[anchor=west,text=muted,font=\sffamily\scriptsize] at (19.6,14.75) {cognate pair};
+  \fill[wash] (18.2,12.8) rectangle ++(1.1,1.1);
+  \node[anchor=west,text=muted,font=\sffamily\scriptsize] at (19.6,13.35) {low cross-talk};
+  \fill[warmlight] (18.2,11.4) rectangle ++(1.1,1.1);
+  \node[anchor=west,text=muted,font=\sffamily\scriptsize] at (19.6,11.95) {measured cross-talk};
+
+\end{tikzpicture}%
+}
+\caption{The 16 cognate repressor-promoter pairs (diagonal) and the cross-talk that has to stay low.}
+\label{fig:library}
+\end{figure}
+
+
+The bottleneck is measurement, not sequence space. A compiler cannot invent orthogonal parts. It can only use parts someone has characterized. SYNAPSE sits on top of the library, and the current build is deliberately small. What it adds is the layer that turns a description of behaviour into a circuit graph, a simulation, and a construct, so the distance between ``I want this waveform'' and ``order this DNA'' becomes one place to work.
+
+\section{Analog logic}
+
+Boolean gates are one use of a promoter. The same operator also responds gradually, and that graded response is the analog layer, built on Hill transfer functions. A Hill function is a smooth switch. The output is low below $K$, high above $K$, and the Hill coefficient $n$ sets how sharp the transition is. The $K$ is the input at which the switch is halfway on. A weighted sum is two promoters driving the same node. A ratio compares two arms. A band-pass multiplies an activation arm by a repression arm. Weighted addition, subtraction, multiplication, division, ratio, gain, band-pass, logarithm, power and exponential are evaluated as a feed-forward graph. A band-pass is the product of an activation and a repression arm:
+\begin{equation}
+B(x)=\frac{x^n}{K_1^n+x^n}\cdot\frac{K_2^m}{K_2^m+x^m},
+\end{equation}
+the transfer function of an incoherent feed-forward loop \cite{daniel2013,basu2005}. The workbench reports the output range, the $R^2$ against the ideal curve, the dynamic range and the operation count. These are design-level metrics, not fitted parameters.
+
+\begin{figure}[!ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[>=Latex,font=\sffamily\tiny,x=1cm,y=1cm,scale=1.5,transform shape]
+  % ---------- weighted sum ----------
+  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,6.4) {WEIGHTED SUM};
+  \draw[rule,line width=1.1pt] (0,5.0) -- (6.2,5.0);
+  \node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.38cm] at (0.65,5.0) {$P_{tet}$};
+  \node[draw=ink,fill=white,minimum width=0.22cm,minimum height=0.38cm,inner sep=0pt] at (1.25,5.0) {};
+  \node[diamond,draw=ink,fill=white,minimum size=0.15cm,inner sep=0pt] at (1.6,5.0) {};
+  \node[draw=ink,fill=wash,minimum width=1.0cm,minimum height=0.38cm] at (2.35,5.0) {sfGFP};
+  \draw[ink,line width=0.55pt] (2.95,4.82) -- (2.95,5.18);
+  \draw[ink,line width=0.55pt] (2.87,5.18) -- (3.03,5.18);
+  \node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.38cm] at (3.7,5.0) {$P_{lac}$};
+  \node[draw=ink,fill=white,minimum width=0.22cm,minimum height=0.38cm,inner sep=0pt] at (4.3,5.0) {};
+  \node[diamond,draw=ink,fill=white,minimum size=0.15cm,inner sep=0pt] at (4.65,5.0) {};
+  \node[draw=ink,fill=wash,minimum width=1.0cm,minimum height=0.38cm] at (5.4,5.0) {sfGFP};
+  \draw[ink,line width=0.55pt] (6.0,4.82) -- (6.0,5.18);
+  \draw[ink,line width=0.55pt] (5.92,5.18) -- (6.08,5.18);
+  \node[circle,draw=ink,fill=white,minimum size=0.55cm,inner sep=0pt] (tet1) at (1.25,5.85) {TetR};
+  \node[circle,draw=ink,fill=white,minimum size=0.55cm,inner sep=0pt] (lac1) at (4.3,5.85) {LacI};
+  \draw[->,thick] (tet1.south) -- (1.25,5.20);
+  \draw[->,thick] (lac1.south) -- (4.3,5.20);
+  \node[anchor=west,text=ink] at (6.7,5.0) {$\mathrm{sfGFP}=w_1(1-\mathrm{TetR})+w_2(1-\mathrm{LacI})$};
+
+  % ---------- band-pass ----------
+  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,3.1) {BAND-PASS};
+  \draw[rule,line width=1.1pt] (0,1.5) -- (6.6,1.5);
+  \node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.38cm] at (0.65,1.5) {$P_{tet}$};
+  \node[draw=ink,fill=white,minimum width=0.22cm,minimum height=0.38cm,inner sep=0pt] at (1.25,1.5) {};
+  \node[diamond,draw=ink,fill=white,minimum size=0.15cm,inner sep=0pt] at (1.6,1.5) {};
+  \node[draw=ink,fill=wash,minimum width=0.65cm,minimum height=0.38cm] at (2.25,1.5) {LacI};
+  \draw[ink,line width=0.55pt] (2.72,1.32) -- (2.72,1.68);
+  \draw[ink,line width=0.55pt] (2.64,1.68) -- (2.80,1.68);
+  \node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.38cm] at (3.55,1.5) {$P_{lac}$};
+  \node[draw=ink,fill=white,minimum width=0.2cm,minimum height=0.38cm,inner sep=0pt] at (4.12,1.5) {};
+  \node[draw=ink,fill=white,minimum width=0.2cm,minimum height=0.38cm,inner sep=0pt] at (4.38,1.5) {};
+  \node[diamond,draw=ink,fill=white,minimum size=0.15cm,inner sep=0pt] at (4.78,1.5) {};
+  \node[draw=ink,fill=wash,minimum width=1.0cm,minimum height=0.38cm] at (5.55,1.5) {sfGFP};
+  \draw[ink,line width=0.55pt] (6.15,1.32) -- (6.15,1.68);
+  \draw[ink,line width=0.55pt] (6.07,1.68) -- (6.23,1.68);
+  \node[circle,draw=ink,fill=white,minimum size=0.55cm,inner sep=0pt] (tet2) at (1.25,2.35) {TetR};
+  \node[circle,draw=ink,fill=white,minimum size=0.55cm,inner sep=0pt] (lac2) at (3.95,2.35) {LacI};
+  \node[circle,draw=ink,fill=white,minimum size=0.55cm,inner sep=0pt] (tet3) at (4.7,2.9) {TetR};
+  \draw[->,thick] (tet2.south) -- (1.25,1.70);
+  \draw[->,thick] (lac2.south) -- (4.12,1.70);
+  \draw[->,thick] (tet3.south) -- (4.38,1.70);
+  \node[anchor=west,text=ink] at (6.9,1.5) {$B(\mathrm{TetR})=\dfrac{\mathrm{TetR}^n}{K_1^n+\mathrm{TetR}^n}\cdot\dfrac{K_2^m}{K_2^m+\mathrm{TetR}^m}$};
+\end{tikzpicture}%
+}
+\caption{Analog operations from repressors. Top: two promoters set the weights of a sum. Bottom: an incoherent feed-forward loop gives a band-pass in TetR.}
+\label{fig:analog}
+\end{figure}
+
+\section{Clocks}
+
+Analog levels describe a steady state. Time is the other axis, and a clock is a protein oscillator plus a way to read it. The workbench can prescribe a waveform, but the more useful case is to simulate an oscillator and measure the period that comes out. The canonical three-node repressilator is a ring of three repressors, each repressing the next:
+\begin{equation}
+\frac{dx_i}{dt}=\frac{\alpha}{1+x_{i-1}^{n}}-\delta x_i.
+\end{equation}
+The period is not an input. The simulator integrates the ODE, finds the last two peaks, and returns the interval between them. The period is the time for one full cycle. In words, each repressor is produced until the one before it shuts it off, so the ring never settles and the three levels rise and fall in sequence. The measured period for the default parameters is 150.5 min without a tag.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,scale=1.4,transform shape]
+  % ---------- repressilator as cassettes ----------
+  \begin{scope}[shift={(0,3.0)},x=1cm,y=1cm]
+    \draw[rule,line width=1.1pt] (0,0) -- (9.6,0);
+    \node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.4cm] at (0.7,0) {$P_{lac}$};
+    \node[draw=ink,fill=white,minimum width=0.24cm,minimum height=0.4cm,inner sep=0pt] at (1.35,0) {};
+    \node[below,text=muted,font=\tiny] at (1.35,-0.36) {$O_{TetR}$};
+    \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (1.72,0) {};
+    \node[draw=ink,fill=wash,minimum width=0.8cm,minimum height=0.4cm] at (2.4,0) {TetR};
+    \draw[ink,line width=0.6pt] (2.95,-0.2) -- (2.95,0.2);
+    \draw[ink,line width=0.6pt] (2.86,0.2) -- (3.04,0.2);
+    \node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.4cm] at (3.7,0) {$P_{tet}$};
+    \node[draw=ink,fill=white,minimum width=0.24cm,minimum height=0.4cm,inner sep=0pt] at (4.35,0) {};
+    \node[below,text=muted,font=\tiny] at (4.35,-0.36) {$O_{cI}$};
+    \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (4.72,0) {};
+    \node[draw=ink,fill=wash,minimum width=0.8cm,minimum height=0.4cm] at (5.4,0) {cI};
+    \draw[ink,line width=0.6pt] (5.95,-0.2) -- (5.95,0.2);
+    \draw[ink,line width=0.6pt] (5.86,0.2) -- (6.04,0.2);
+    \node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.4cm] at (6.7,0) {$P_R$};
+    \node[draw=ink,fill=white,minimum width=0.24cm,minimum height=0.4cm,inner sep=0pt] at (7.35,0) {};
+    \node[below,text=muted,font=\tiny] at (7.35,-0.36) {$O_{LacI}$};
+    \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (7.72,0) {};
+    \node[draw=ink,fill=wash,minimum width=0.8cm,minimum height=0.4cm] at (8.4,0) {LacI};
+    \draw[ink,line width=0.6pt] (8.95,-0.2) -- (8.95,0.2);
+    \draw[ink,line width=0.6pt] (8.86,0.2) -- (9.04,0.2);
+    % repression arcs
+    \draw[-{Bar},thick] (2.4,0.35) .. controls (2.9,0.95) and (3.8,0.95) .. (4.35,0.32);
+    \node[text=muted,font=\tiny] at (3.4,1.12) {TetR};
+    \draw[-{Bar},thick] (5.4,0.35) .. controls (5.9,0.95) and (6.8,0.95) .. (7.35,0.32);
+    \node[text=muted,font=\tiny] at (6.4,1.12) {cI};
+    \draw[-{Bar},thick] (8.4,-0.35) .. controls (6.4,-1.55) and (3.0,-1.55) .. (1.35,-0.38);
+    \node[text=muted,font=\tiny] at (4.9,-1.62) {LacI};
+  \end{scope}
+
+\end{tikzpicture}
+
+\vspace{0.25cm}
+\begin{tikzpicture}
+\begin{axis}[
+  width=15.4cm, height=4.8cm,
+  xmin=0, xmax=300, ymin=0, ymax=105,
+  xlabel={time (min)}, ylabel={protein (normalized)},
+  axis lines=left,
+  tick align=outside,
+  label style={font=\sffamily\scriptsize},
+  tick label style={font=\sffamily\tiny},
+  legend style={draw=none, fill=none, font=\sffamily\tiny, at={(0.5,1.08)}, anchor=south, legend columns=3},
+  every axis plot/.append style={line width=1pt},
+]
+\addplot[accent] table[x=t,y=LacI,col sep=comma]{repressor_traces.csv};
+\addplot[warm] table[x=t,y=TetR,col sep=comma]{repressor_traces.csv};
+\addplot[fail] table[x=t,y=cI,col sep=comma]{repressor_traces.csv};
+\legend{LacI,TetR,cI}
+\end{axis}
+\end{tikzpicture}
+\caption{The repressilator as three cassettes. Below: the three simulated repressor concentrations over two periods.}
+\label{fig:clock}
+\end{figure}
+
+A clock can be divided with a binary counter. The first stage toggles on every clock pulse, the second on every second pulse, and so on, so $N$ stages divide by $2^N$. Each stage is a recombinase cassette: a promoter drives an integrase, and the integrase flips a terminator between attB and attP, so the state is stored in DNA and survives dilution and division \cite{yang2014}. Think of it as a mechanical counter. Each stage turns over once for every two pulses from the stage before it, so four stages count from 0 to 15 and then wrap. A decode gate reads the state bits. When the count reaches $n$, it resets the one-bits and emits one output pulse. The library has 11 real integrase stages (Bxb1, PhiC31, TG1, R4, TP901-1, A118, W$\beta$, SP$\beta$, MR11, phiBT1 and phiRV1), each with attB, integrase CDS, attP, promoter, RBS and terminator. $N$ stages divide by $2^N$.
+
+\begin{figure}[!ht]
+\centering
+\makebox[\textwidth][c]{\resizebox{1.08\textwidth}{!}{%
+\begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm]
+  % ---------- block diagram ----------
+  \node[draw=ink,fill=wash,rounded corners=3pt,minimum width=1.6cm,minimum height=1.0cm,align=center] (clk) at (1.2,5.2) {clock\\repressilator};
+  \foreach \i/\x in {0/3.4,1/5.9,2/8.4,3/10.9} {
+    \node[draw=accent,fill=accentlight,rounded corners=3pt,minimum width=1.7cm,minimum height=1.2cm,align=center] (b\i) at (\x,5.2) {bit \i\\$\div2$\\attB/attP};
+  }
+  \draw[->,thick] (clk.east) -- (b0.west);
+  \draw[->,thick] (b0.east) -- (b1.west);
+  \draw[->,thick] (b1.east) -- (b2.west);
+  \draw[->,thick] (b2.east) -- (b3.west);
+  \draw[->,thick] (b3.east) -- ++(1.3,0) node[right,text=ink] {carry};
+  \foreach \i/\x in {0/3.4,1/5.9,2/8.4,3/10.9} {
+    \draw[ink,thick] (\x,4.6) -- (\x,3.4);
+    \node[right,text=muted] at (\x+0.08,4.28) {$q_{\i}$};
+  }
+  \node[draw=ink,fill=white,rounded corners=3pt,minimum width=9.0cm,minimum height=1.0cm,align=center] (dec) at (7.15,2.9) {decode $n$\\AND of the $q$ bits};
+  \draw[->,thick] (dec.east) -- ++(2.0,0) node[right,text=ink] {pulse every $n$ clocks};
+  \draw[dashed,warm,thick] (dec.west) -- (0.15,2.9) -- (0.15,6.5) -- (10.9,6.5);
+  \foreach \i/\x in {0/3.4,1/5.9,2/8.4,3/10.9} {
+    \draw[dashed,warm,thick,->] (\x,6.5) -- (\x,5.8);
+  }
+  \node[anchor=west,text=warm] at (0.55,6.78) {reset};
+
+  % ---------- timing ----------
+  \begin{scope}[shift={(2.0,0.6)},x=0.9cm,y=0.55cm]
+    \foreach \x in {0,2,...,12} {
+      \draw[rule,thin] (\x,-5.4) -- (\x,0.9);
+      \node[below,text=muted] at (\x,-5.55) {\x};
+    }
+    \node[left,text=ink] at (-0.1,0.35) {clock};
+    \node[left,text=muted] at (-0.1,-0.65) {$q_0$};
+    \node[left,text=muted] at (-0.1,-1.65) {$q_1$};
+    \node[left,text=muted] at (-0.1,-2.65) {$q_2$};
+    \node[left,text=muted] at (-0.1,-3.65) {$q_3$};
+    \node[left,text=accent] at (-0.1,-4.65) {decode};
+    \draw[accent,thick] (0,0)
+      \foreach \i in {0,...,11} { -- (\i+0.5,0) -- (\i+0.5,0.7) -- (\i+1,0.7) -- (\i+1,0) };
+    \draw[accent,thick] (0,-1)
+      \foreach \a/\b in {1/2,3/4,5/6,7/8,9/10,11/12} { -- (\a,-1) -- (\a,-0.3) -- (\b,-0.3) -- (\b,-1) };
+    \draw[accent,thick] (0,-2)
+      \foreach \a/\b in {2/4,6/8,10/12} { -- (\a,-2) -- (\a,-1.3) -- (\b,-1.3) -- (\b,-2) };
+    \draw[accent,thick] (0,-3) -- (4,-3) -- (4,-2.3) -- (8,-2.3) -- (8,-3) -- (12,-3) -- (12,-2.3);
+    \draw[accent,thick] (0,-4) -- (8,-4) -- (8,-3.3) -- (12,-3.3);
+    \draw[fail,thick] (0,-5) -- (11.6,-5) -- (11.6,-4.3) -- (12,-4.3) -- (12,-5);
+    \draw[rule] (0,-5.4) -- (12,-5.4);
+    \draw[dashed,rule] (12,-5.3) -- (12,0.9);
+    \node[above,text=muted,anchor=south east] at (12,0.9) {reset};
+  \end{scope}
+\end{tikzpicture}%
+}}
+\caption{A clock drives a chain of divide-by-two registers. A decode gate resets the bits at $n$ and emits one pulse. Bottom: 12 clocks counting in binary, decode at 1100.}
+\label{fig:divider}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\resizebox{0.82\textwidth}{!}{%
+\begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
+  % integrase cassette
+  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,5.8) {ONE REGISTER STAGE};
+  \draw[rule,line width=1.1pt] (0,4.9) -- (4.2,4.9);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,4.9) {$P_{in}$};
+  \node[below,text=muted,font=\tiny] at (0.7,4.54) {pulse};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (1.35,4.9) {};
+  \node[draw=ink,fill=wash,minimum width=1.2cm,minimum height=0.4cm] at (2.25,4.9) {integrase};
+  \node[draw=warm,fill=warmlight,minimum width=0.45cm,minimum height=0.4cm,font=\tiny] at (3.3,4.9) {T};
+  \draw[->,thick,warm] (2.85,4.55) .. controls (3.1,4.0) and (3.3,3.55) .. (3.2,3.3);
+  \node[text=warm,font=\tiny] at (3.65,3.95) {flip};
+
+  % state 0
+  \fill[accentlight,draw=accent!40,rounded corners=4pt] (1.35,2.66) rectangle (3.72,3.14);
+  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,3.55) {state 0};
+  \draw[rule,line width=1.0pt] (0,2.9) -- (6.2,2.9);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,2.9) {$P_{state}$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (1.7,2.9) {attB};
+  \node[draw=warm,fill=warmlight,minimum width=0.55cm,minimum height=0.4cm,font=\tiny] at (2.55,2.9) {T$\rightarrow$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (3.35,2.9) {attP};
+  \node[draw=ink,fill=wash,minimum width=0.45cm,minimum height=0.4cm] at (4.2,2.9) {$q$};
+  \node[below,text=muted,font=\tiny] at (4.2,2.55) {$q=0$};
+  \draw[->,thick] (4.45,2.9) -- (5.2,2.9) node[right,text=ink] {carry};
+  \node[text=muted,font=\tiny] at (2.53,2.48) {invertible segment};
+
+  % state 1
+  \fill[accentlight,draw=accent!40,rounded corners=4pt] (1.35,1.06) rectangle (3.72,1.54);
+  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,1.95) {state 1};
+  \draw[rule,line width=1.0pt] (0,1.3) -- (6.2,1.3);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,1.3) {$P_{state}$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (1.7,1.3) {attP};
+  \node[draw=warm,fill=warmlight,minimum width=0.55cm,minimum height=0.4cm,font=\tiny] at (2.55,1.3) {T$\leftarrow$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (3.35,1.3) {attB};
+  \node[draw=ink,fill=wash,minimum width=0.45cm,minimum height=0.4cm] at (4.2,1.3) {$q$};
+  \node[below,text=muted,font=\tiny] at (4.2,0.95) {$q=1$};
+  \draw[->,thick] (4.45,1.3) -- (5.2,1.3) node[right,text=ink] {carry};
+\end{tikzpicture}%
+}
+\caption{One register stage. A pulse drives the integrase, which flips the attB/attP segment. The terminator blocks $q$ in state 0 and permits it in state 1.}
+\label{fig:register}
+\end{figure} With a few bit registers and a modulo decode, the same clock can count days, weeks or seasons: a day register is four stages modulo 12, a week register is three stages modulo 7, and a seasonal register is four stages modulo 12. The clock is the timebase. The counters turn it into a calendar.
+
+
+
+\section{Clocks with degrons}
+
+The tag is not only a way to remove a protein. In a clock, it sets the period. A degron is a short peptide tag on a protein. It works like an expiration sticker: the cell's protease machinery reads it and destroys the protein. ssrA is the standard tag, ClpX unfolds the tagged protein, and ClpP cuts it. The repressilator period depends on the degradation rate $\delta$. An ssrA tag raises $\delta$ from dilution to ClpXP turnover, and the period shortens. The simulator appends the tag to the clock CDS and measures the period from the ODE, so the tag is part of the clock, not a decoration on the output.
+
+The model gives 150.5 min untagged, 103.5 min with ssrA-LAA, and 35.5 min with LAA-LAA. The waveform changes shape as well as period: the fast tag makes the oscillation shorter and the peaks narrower. Figure~\ref{fig:degrons} shows the three traces on the same time axis.
+
+Two clocks in one cell are independent only if their protein and promoter families are orthogonal. The coincidence clock combines a 35.5 min LAA-LAA repressilator and a 103.5 min ssrA-LAA repressilator. It is high only when both traces are above 0.5 at the same time. The coincidence period is the least common multiple of the two periods. This is a phase-coincidence detector, not a third protein oscillator. A three-stage recombinase counter then divides the beats into a checkpoint. The biocontainment example fires a MazF toxin at the checkpoint when an authorization input is absent. The model does not simulate MazF biochemistry or cell death.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=12.6cm,height=4.2cm,
+  xlabel={time (min)},ylabel={clock (normalized)},
+  xmin=0,xmax=300,ymin=0,ymax=108,
+  legend style={draw=none,font=\sffamily\scriptsize,at={(0.02,0.98)},anchor=north west},
+  legend cell align=left,
+  tick label style={font=\sffamily\scriptsize,color=muted},
+  label style={font=\sffamily\scriptsize,color=muted},
+  axis lines=left,
+]
+\addplot[accent,thick] table[col sep=comma,x=t,y=none] {clock_traces.csv};
+\addlegendentry{none (150.5 min)}
+\addplot[warm,thick] table[col sep=comma,x=t,y=ssrA_LAA] {clock_traces.csv};
+\addlegendentry{ssrA-LAA (103.5 min)}
+\addplot[fail,thick] table[col sep=comma,x=t,y=LAA_LAA] {clock_traces.csv};
+\addlegendentry{LAA-LAA (35.5 min)}
+\end{axis}
+\end{tikzpicture}
+
+\vspace{0.5em}
+\begin{tikzpicture}
+\begin{axis}[
+  width=12.6cm,height=3.9cm,
+  xlabel={time (min)},ylabel={normalized},
+  xmin=0,xmax=900,ymin=-0.05,ymax=1.28,
+  legend style={draw=none,font=\sffamily\scriptsize,at={(0.02,0.98)},anchor=north west},
+  legend cell align=left,
+  tick label style={font=\sffamily\scriptsize,color=muted},
+  label style={font=\sffamily\scriptsize,color=muted},
+  axis lines=left,
+]
+\addplot[fail,thick] table[col sep=comma,x=t,y=laa] {coincidence_traces.csv};
+\addlegendentry{LAA-LAA clock}
+\addplot[warm,thick] table[col sep=comma,x=t,y=ssrA] {coincidence_traces.csv};
+\addlegendentry{ssrA-LAA clock}
+\addplot[ink,thick,const plot] table[col sep=comma,x=t,y expr={1.15*\thisrow{coin}}] {coincidence_traces.csv};
+\addlegendentry{coincidence (top lane)}
+\end{axis}
+\end{tikzpicture}
+\caption{Top: the same repressilator with three degrons, periods 150.5, 103.5 and 35.5 min. Bottom: the coincidence of the 35.5 and 103.5 min clocks.}
+\label{fig:degrons}
+\end{figure}
+
+\section{Conditional logic}
+
+Conditions are how a program asks questions about the cell. A time gate is a window on absolute time (\texttt{after}, \texttt{before}, \texttt{between}). A level gate is a threshold on any signal (\texttt{above}, \texttt{below}). A comparator tests one signal against another. A phase gate tests where a clock is in its cycle, and \texttt{during} is true for a phase window. All of them are multiplicative factors, so they compose with AND, OR and NOT and with experimenter inputs such as aTc or a temperature shift. Temporal logic gates have biological precedent \cite{roquet2016}.
+
+Phase is a position in the cycle, like the time on a clock face. A level condition asks whether a signal is above a threshold. A phase condition asks whether the clock is in a particular part of its cycle. The simulator tests phase directly. In a cell, a promoter reads the oscillator protein through its operator, so the phase boundary becomes a promoter $K$, and that mapping is a design assumption.
+
+A level condition uses \texttt{above(clock,K)} with the clock normalized to the promoter's 0--1 range. $K=0.1$ is a Cello gate threshold in RPU, so the clock-to-RPU mapping is a calibration assumption.
+
+Two inputs can be compared by one promoter with an activation arm for $a$ and a repression arm for $b$:
+\begin{equation}
+y=\frac{a^n}{K_a^n+a^n}\cdot\frac{K_b^m}{K_b^m+b^m}.
+\end{equation}
+The activation arm exceeds the repression arm when $a/K_a>b/K_b$, so the ratio of the two promoter constants sets the comparison threshold. In a repressor-only library the activation arm is a derepression: $a$ represses an intermediate $R$, and $R$ and $b$ both repress the output promoter, so the output is high only when $a$ is high and $b$ is low. This is the same Hill arithmetic as subtraction and ratio. The comparator is the sign of the difference.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=1 by 2, vertical sep=0.35cm},
+  width=15.0cm,height=4.4cm,
+  xmin=0,xmax=210,
+  axis lines=left,
+  tick label style={font=\sffamily\scriptsize,color=muted},
+  label style={font=\sffamily\scriptsize,color=muted},
+]
+\nextgroupplot[ylabel={clock},ymin=0,ymax=1.08]
+\addplot[accent,thick] table[col sep=comma,x=t,y=clock] {phase_traces.csv};
+\draw[rule] (axis cs:0,0.1) -- (axis cs:210,0.1);
+\node[font=\sffamily\tiny,color=muted,anchor=west] at (axis cs:170,0.13) {$K=0.1$};
+\fill[accentlight,opacity=0.55] (axis cs:25.9,0) rectangle (axis cs:51.75,1.0);
+\fill[accentlight,opacity=0.55] (axis cs:129.4,0) rectangle (axis cs:155.25,1.0);
+\node[font=\sffamily\tiny,color=accent] at (axis cs:38,0.9) {phase window};
+\nextgroupplot[
+  ylabel={conditions},ymin=-0.05,ymax=1.25,xlabel={time (min)},
+  legend style={draw=none,font=\sffamily\tiny,at={(0.02,0.98)},anchor=north west},
+  legend cell align=left,
+]
+\addplot[accent,thick,const plot] table[col sep=comma,x=t,y expr={0.85+0.2*\thisrow{above}}] {phase_traces.csv};
+\addlegendentry{above($K$)}
+\addplot[warm,thick,const plot] table[col sep=comma,x=t,y expr={0.45+0.2*\thisrow{during}}] {phase_traces.csv};
+\addlegendentry{during(0.25,0.5)}
+\addplot[fail,thick,const plot] table[col sep=comma,x=t,y expr={0.05+0.2*\thisrow{composed}}] {phase_traces.csv};
+\addlegendentry{above AND NOT during}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Top: a clock with a level threshold and a phase window. Bottom: the level condition, the phase condition and their composition.}
+\label{fig:phase}
+\end{figure}
+
+\section{The physical model}\label{sec:model}
+
+The logic layer compiles a truth table. The temporal layer compiles a waveform, and that needs a model of how protein is made and removed. The model has two layers: transcription sets the production rate, and ssrA/ClpXP sets the lifetime. In words, the model is a bookkeeping rule. Production adds protein, and dilution and degradation remove it. The ClpXP pool is a shared cleanup crew, so tagged proteins compete for a limited capacity. The pincer window is a Goldilocks zone: the tag must be strong enough to remove the protein, but not so strong that the promoter cannot keep up.
+
+For each signal $i$, the protein balance is
+\begin{equation}
+\frac{dP_i}{dt}=k_{\mathrm{prod}}u_i-\delta P_i-v_i,
+\end{equation}
+where $u_i\in[u_{\mathrm{basal}},u_{\max}]$ is the promoter output, $\delta=\ln 2/t_{1/2}^{\mathrm{growth}}$ is dilution, and $v_i$ is ClpXP degradation. ClpXP is a shared pool, so degradation depends on the other tagged proteins:
+\begin{equation}
+v_i=\frac{V_{\max,i}P_i}{K_{m,i}\left(1+\sum_{j\ne i}P_j/K_{m,j}\right)+P_i+B}.
+\end{equation}
+The term $B$ is a lumped background load in $K_m$ units, not a concentration. The tagged-protein capacity is
+\begin{equation}
+\sum_i \frac{v_i}{V_{\max,i}}\le 1.
+\end{equation}
+
+The regulatory layer is a Hill transfer function. A derived node is driven by its regulators:
+\begin{equation}
+d_i=b_i+g_i\prod_{j\in\mathrm{Act}(i)}\frac{P_j}{K_{ij}+P_j}\prod_{j\in\mathrm{Rep}(i)}\frac{1}{1+(P_j/K_{ij})^{n_{ij}}},
+\qquad P_i=A_i d_i.
+\end{equation}
+The promoter is TetR-repressed and aTc-induced:
+\begin{equation}
+u(a)=u_{\mathrm{basal}}+(u_{\max}-u_{\mathrm{basal}})\frac{a^n}{K_a^n+a^n}.
+\end{equation}
+
+For a target $P_i^*(t)$, invert the balance:
+\begin{equation}
+u_i^*(t)=\frac{\dot{P}_i^*+\delta P_i^*+v_i(P^*)}{k_{\mathrm{prod}}}.
+\end{equation}
+A negative $u^*$ means the target falls faster than the tag can remove protein. A $u^*$ above $u_{\max}$ means the ON state costs more than the promoter can deliver. The first failure belongs to a weak tag, the second to a strong one. A node is feasible only if
+\begin{equation}
+V_{\max,i}\ge V_{\max,i}^{\mathrm{req}},\qquad u_i^*(t)\le u_{\max},\qquad a_i^*(t)\le a_{\mathrm{Tc,max}}
+\end{equation}
+at every time point. The second condition ties the tag to the promoter. They compete for the same headroom.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{minipage}[t]{0.48\textwidth}
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Value & Meaning \\
+\midrule
+$k_{\mathrm{prod}}$ & 100 & production per unit $u$ \\
+$\delta$ & 0.01 min$^{-1}$ & dilution \\
+$B$ & 50 & ClpX load ($K_m$ units) \\
+$u_{\mathrm{basal}}$ & 0.01 & promoter leak \\
+$u_{\max}$ & 1.0 & promoter maximum \\
+$K_a$ & 50 & aTc half-saturation \\
+$n$ & 2 & promoter Hill coefficient \\
+$a_{\mathrm{Tc,max}}$ & 200 & inducer ceiling \\
+$K_{ij}$ & 40 & regulation half-saturation \\
+$n_{ij}$ & 2 & regulation Hill coefficient \\
+$A_i$ & 80 & output scale \\
+\bottomrule
+\end{tabular}
+\caption{Model parameters. Values are illustrative, not fitted to a strain.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.43\textwidth}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Tag & $V_{\max}$ & $K_m$ \\
+\midrule
+none & 0 & 100 \\
+AANDENYALAA & 100 & 100 \\
+intermediate & 150 & 80 \\
+LAA-LAA & 200 & 60 \\
+strong & 300 & 60 \\
+\bottomrule
+\end{tabular}
+\caption{Degron variants. Each tag is a $(V_{\max},K_m)$ pair. The values are model inputs, not measured constants.}
+\end{minipage}
+\end{table}
+
+The model is a design-rule calculator, not a calibrated strain model. The parameters are chosen to expose the two-sided constraint, and the low-substrate half-lives implied by $V_{\max}/(K_m+B)$ are about 0.25 to 1.0 min for the active tags. They sit in the range reported for well-exposed GFP-ssrA but are faster than bulk endogenous tagged proteins. ClpX unfolds the substrate and feeds it into ClpP \cite{ghanbarpour2024}. It is the bottleneck in the shared pool \cite{jadhav2025}. SspB delivery is not modelled.
+
+\subsection{The pincer}
+
+The two constraints pull in opposite directions. A weak tag cannot supply the fall, so $u^*$ goes negative. A strong tag supplies the fall but raises the input needed to hold the ON state, so $u^*$ goes above $u_{\max}$. The feasible strengths sit between the two failures. For the medium pulse, the fall needs $V_{\max}\ge 73.5$, while the ON state at $P^*=80$ can be held only up to about $V_{\max}=236$ for a $K_m=60$ tag. The strong tag at 300 is outside the window. The fast pulse needs $V_{\max}\ge 298.5$, so its window closes. Raising $u_{\max}$ to 1.5 moves the upper bound to about 354 and lets the strong tag back in.
+
+
+
+\subsection{The feasibility result}
+
+Nine targets and five tags. The targets vary in how fast they fall, from a step and a slow pulse through a fast pulse and a sine to a ramp and a two-phase pulse. The tags vary in both maximum rate and affinity. The result is a pass or fail for each pair.
+
+Without a tag, only the step and the ramp pass. Neither needs a real fall. The three active tags pass six of nine. The strong tag passes none. The medium pulse fails without a tag, passes with AANDENYALAA and the intermediate tag, and fails again with the strong tag because the ON state costs 1.271 units of input against a maximum of 1.0. The fast pulse fails for every tag, but for different reasons: AANDENYALAA and the intermediate tag cannot supply the fall. LAA-LAA is short on both the fall and the ON budget. The strong tag can supply the fall but not the ON state. Raising $u_{\max}$ to 1.5 makes the strong tag feasible without changing the degradation, which shows the limit was the promoter. The very fast pulse and the sine are degradation-limited: their required $V_{\max}$ (438.9 to 598.5, and 2198.9 to 2998.5) is far above any tag in the set.
+
+
+
+\noindent\colorbox{wash}{%
+\parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+\vspace{0.35em}
+The design rule follows from these results. Pick the weakest tag whose maximum rate exceeds the required fall, then check that the promoter can still hold the ON state. If it cannot, raise the promoter ceiling, slow the target, add a second degradation route, or split the signal.
+\vspace{0.35em}
+}}
+
+\clearpage
+\section{Example of usage}\label{sec:chrono}
+
+Say you want cells to fire a reporter at a certain time of day, but only on weekdays and only while a treatment is available. You write that as a program: one pulse a day at a chosen phase, a second divider for the week, and a treatment input. You do not think about promoters, repressors or degradation. The compiler turns the description into a graph of orthogonal repressors, checks that it works, and assembles the DNA into a plasmid.
+
+\begin{lstlisting}
+from synapse import *
+
+base = to_hours(repressilator_clock(
+    "repressilator", alpha=100, n=3, delta=0.122,
+    duration=1200, dt=0.5))
+
+daily = divide_clock(base, 12, "daily")
+weekly = divide_clock(daily, 7, "weekly", phase=5/7, hold=2)
+treatment = external("treatment", 0, 170)
+
+Y = when(and_(above(daily, 0.1),
+              and_(treatment, not_(above(weekly, 0.1)))),
+         name="Y")
+
+result = TemporalDesign(
+    Y, duration=170, unit="h",
+    organism=ORGANISM, parts=PARAMS).compile()
+print(result.summary())
+\end{lstlisting}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=15.5cm, height=5.8cm,
+  xmin=0, xmax=168, ymin=0, ymax=105,
+  xlabel={time (h)}, ylabel={signal (normalized)},
+  xtick={0,24,48,72,96,120,144,168},
+  axis lines=left,
+  tick align=outside,
+  label style={font=\sffamily\scriptsize},
+  tick label style={font=\sffamily\tiny},
+  legend style={draw=none, fill=none, font=\sffamily\tiny, at={(0.5,1.07)}, anchor=south, legend columns=4},
+  every axis plot/.append style={line width=0.8pt},
+]
+\addplot[draw=none,fill=wash,forget plot] coordinates {(120,0)(168,0)(168,105)(120,105)} \closedcycle;
+\node[text=muted,font=\sffamily\tiny] at (axis cs:144,96) {weekend};
+\addplot[accent] table[col sep=comma,x=t,y=daily]{chrono_traces.csv};
+\addplot[muted] table[col sep=comma,x=t,y=weekly]{chrono_traces.csv};
+\addplot[warm,dashed] table[col sep=comma,x=t,y=treatment]{chrono_traces.csv};
+\addplot[fail,line width=1.4pt] table[col sep=comma,x=t,y=Y]{chrono_traces.csv};
+\legend{daily,weekly,treatment,$Y$}
+\end{axis}
+\end{tikzpicture}
+\caption{The program over one week. The daily clock fires once per day, the weekly clock is high on the weekend, and $Y$ follows the daily pulse only while treatment is on and the weekly gate is low.}
+\label{fig:chronotrace}
+\end{figure}
+
+The program never names a promoter or a gate. It names a clock, two counters and three conditions. The compiler does the rest in three steps. First, each condition becomes a promoter threshold: \texttt{above(daily, 0.1)} is a promoter whose $K$ is 0.1 in RPU, and \texttt{during(clock,s,e)} is a phase window. Second, the conditions are reduced to a NOT/AND netlist. Third, the netlist is assembled into cassettes on a backbone. Figure~\ref{fig:pipeline} shows the compiled graph for this program.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[height=5.2cm]{chrono_slice1.pdf}\\[2pt]
+\includegraphics[height=5.2cm]{chrono_slice2.pdf}\\[2pt]
+\includegraphics[height=5.2cm]{chrono_slice3.pdf}
+\caption{The compiled chronotherapy netlist, split into three rows: the repressilator and daily counter, the weekly counter, and the conditions.}
+\label{fig:pipeline}
+\end{figure}
+
+The graph reads top to bottom, left to right within each row: three clock blocks and a condition block. Each box is a piece of DNA, and each arrow is a protein that turns the next piece on or off. The plasmid that carries it is in Figure~\ref{fig:construct}.
+
+One detail in that pipeline is the counter. The day register is four stages and decodes 12. The week register is three stages and decodes 7. Each simultaneous counter is allocated a disjoint slice of the 11-integrase library, but the decode/reset wiring is a design, not a validated cascade.
+
+\clearpage
+\subsection{The construct}
+
+Every design assembles into a backbone followed by cassettes. A cassette is promoter, RBS, CDS and terminator. The DNA layer uses real sequences where the library has them: pUC19 and pBR322 backbones, J23100/J23119 promoters, B0034 RBS and B0015 terminator, codon-optimized LacI, TetR, cI, AraC, LuxR, sfGFP, mCherry, mScarlet, mTurquoise2 and NanoLuc, the Cello Eco1C1G1T1 gate cassettes, and 11 recombinase stages with real attB/attP and integrases. Many other examples, including toggle memory, a 4-bit adder and a metabolite safety window, are in the workbench at \href{https://abs0luty.github.io/synapse/}{\texttt{abs0luty.github.io/synapse}}.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{chronotherapy_plasmid.pdf}
+\caption{The chronotherapy construct. Part order and lengths are meaningful. The sequence is representative.}
+\label{fig:construct}
+\end{figure}
+
+\section{Limitations}
+
+The model is a design tool, not a validated strain model. The parameters are illustrative, not fitted to a strain. It is deterministic and well mixed, so it says nothing about cell-to-cell variability or phase noise, and it ignores resource competition, growth burden and feedback. The repressilator is simulated from its ODE, but the divider and counter dynamics are schedule models. The count register is assembled from real parts, but its decode/reset wiring is a design. Level thresholds compare the normalized clock trace to a Cello gate $K$, so the clock-to-RPU mapping is a calibration assumption.
+
+State is continuous and deterministic. There is no stochastic switching, plasmid loss, cell division or recombinase DNA state. Analog operations are transfer-function approximations, not exact arithmetic. DNA uses real backbone and core CDS sequences, but the gate and clock cassettes come from a small repressor pool and are not a synthesis-ready orthogonal library. The Boolean search samples a finite space, so a failed search is not a proof that no circuit exists. There is no SBOL or GenBank export and no experimental validation.
+
+Promoter $K$ and $n$ values and expression strengths are design parameters. The compiler does not infer them from DNA or design a promoter for a target $K$. A real build would select characterized parts or tune them in the lab. What is rigorous is the bookkeeping: the ODE, the tag feasibility check, the netlist search and the assembly order. What is illustrative is the parameter values and the construct.
+
+\clearpage
+\renewcommand{\refname}{References}
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{0.1em}
+
+\bibitem{basu2005} Basu, S., Gerchman, Y., Collins, C. H., Arnold, F. H., \& Weiss, R. (2005). A synthetic multicellular system for programmed pattern formation. \emph{Nature, 434}, 1130--1134.
+
+\bibitem{chappell2015} Chappell, J., Takahashi, M. K., \& Lucks, J. B. (2015). Creating small transcription activating RNAs. \emph{Nature Chemical Biology, 11}, 214--220.
+
+\bibitem{daniel2013} Daniel, R., Rubens, J. R., Sarpeshkar, R., \& Lu, T. K. (2013). Synthetic analog computation in living cells. \emph{Nature, 497}, 698--702.
+
+\bibitem{ghanbarpour2024} Ghanbarpour, A., Sauer, R. T., \& Davis, J. H. (2024). A proteolytic AAA+ machine poised to unfold protein substrates. \emph{Nature Communications, 15}, 9681.
+
+\bibitem{green2014} Green, A. A., Silver, P. A., Collins, J. J., \& Yin, P. (2014). Toehold switches: de-novo-designed regulators of gene expression. \emph{Cell, 159}, 925--939.
+
+\bibitem{hecht2025} Hecht, K., Kowalchuk, G., Ford Denison, R., Kahmen, A., Xiong, W., Jousset, A., \& Ravanbakhsh, M. (2025). Deletion of ACC deaminase in symbionts converts the host plant from water waster to water saver. \emph{Plant, Cell \& Environment, 48}(3), 1919--1931.
+
+\bibitem{jadhav2025} Jadhav, P., Roy, S., Butzin, X. Y., \& Butzin, N. C. (2025). Engineering a new SsrA-based degradation tag (LAA-LAA) and a bacterial synthetic oscillator. \emph{ACS Synthetic Biology, 14}(4), 1062--1071.
+
+\bibitem{nielsen2016} Nielsen, A. A. K., Der, B. S., Shin, J., Vaidyanathan, P., Paralanov, V., Strychalski, E. A., Ross, D., Densmore, D., \& Voigt, C. A. (2016). Genetic circuit design automation. \emph{Science, 352}, aac7341.
+
+\bibitem{qi2013} Qi, L. S., Larson, M. H., Gilbert, L. A., Doudna, J. A., Weissman, J. S., Arkin, A. P., \& Lim, W. A. (2013). Repurposing CRISPR as an RNA-guided platform for sequence-specific control of gene expression. \emph{Cell, 152}, 1173--1183.
+
+\bibitem{roquet2016} Roquet, N., Soleimany, A. P., Ferris, A. C., Aaronson, S., \& Lu, T. K. (2016). Synthetic recombinase-based state machines in living cells. \emph{Science, 353}, aad8559.
+
+\bibitem{stanton2014} Stanton, B. C., Nielsen, A. A. K., Tamsir, A., Clancy, K., Peterson, T., \& Voigt, C. A. (2014). Genomic mining of prokaryotic repressors for orthogonal logic gates. \emph{Nature Chemical Biology, 10}, 99--105.
+
+\bibitem{yang2014} Yang, L., Nielsen, A. A. K., Fernandez-Rodriguez, J., McClune, C. J., Laub, M. T., Lu, T. K., \& Voigt, C. A. (2014). Permanent genetic memory with >1-byte capacity. \emph{Nature Methods, 11}, 1261--1266.
+
+\bibitem{zhang2018} Zhang, S., \& Voigt, C. A. (2018). Engineered dCas9 with reduced toxicity in bacteria: implications for genetic circuit design. \emph{Nucleic Acids Research, 46}, 11115--11125.
+
+\end{thebibliography}
+
+\end{document}
