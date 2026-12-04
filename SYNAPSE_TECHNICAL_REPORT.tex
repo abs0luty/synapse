@@ -239,7 +239,7 @@ Figure~\ref{fig:gatesdna} shows three gates at the DNA level. A NOT gate is one 
 
 The compiler takes a truth table and searches a NOR/NOT network, so any Boolean function is a composition of these gates. Larger circuits use the same path: the workbench's 4-bit ripple-carry adder compiles to 17 gates and 29,579 bp, and the demo is at \href{https://abs0luty.github.io/synapse/#/four_bit_binary_adder}{\texttt{abs0luty.github.io/synapse}} (the 4-bit adder example). None of this works without a library of repressors that ignore each other.
 
-\section{The library is the bottleneck}
+\section{Orthogonality}
 
 
 
@@ -290,6 +290,87 @@ Three routes could extend the vocabulary. Natural orthologs add characterized pa
 
 
 The bottleneck is measurement, not sequence space. A compiler cannot invent orthogonal parts. It can only use parts someone has characterized. SYNAPSE sits on top of the library, and the current build is deliberately small. What it adds is the layer that turns a description of behaviour into a circuit graph, a simulation, and a construct, so the distance between ``I want this waveform'' and ``order this DNA'' becomes one place to work.
+
+\section{Memory and registers}
+
+A circuit that counts days or remembers a dose has to store a bit. The workbench uses two kinds of 1-bit register, and they trade stability against speed.
+
+A cold register stores the bit in DNA. A recombinase inverts a segment between attB and attP, and the orientation is the state. The reaction is directional. The integrase writes one orientation, and an excisionase, also called a recombination directionality factor, drives it back. The state survives dilution and division because it is part of the chromosome. Writing is slow, since the cell has to express the recombinase first, and the site stays occupied until the next write.
+
+A hot register stores the bit in protein. The toggle memory is the canonical version: two repressors shut each other off, so the loop has two stable states. A transient input flips it from one state to the other, and the proteins hold the state as long as the cell transcribes them. It writes fast and can be read at any time, but it costs energy, it can flip on noise, and it is lost if the loop is broken.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,scale=1.35,transform shape,every node/.style={rounded corners=2pt}]
+  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,5.3) {COLD REGISTER (DNA)};
+  \draw[rule,line width=1.1pt] (0,4.5) -- (4.3,4.5);
+  \node[draw=accent,fill=accentlight,minimum width=0.85cm,minimum height=0.4cm] at (0.7,4.5) {$P_{int}$};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (1.35,4.5) {};
+  \node[draw=ink,fill=wash,minimum width=1.25cm,minimum height=0.4cm] at (2.3,4.5) {integrase};
+  \node[draw=warm,fill=warmlight,minimum width=0.45cm,minimum height=0.4cm,font=\tiny] at (3.25,4.5) {T};
+  \draw[rule,line width=1.1pt] (5.0,4.5) -- (9.6,4.5);
+  \node[draw=accent,fill=accentlight,minimum width=0.85cm,minimum height=0.4cm] at (5.7,4.5) {$P_{xis}$};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (6.35,4.5) {};
+  \node[draw=ink,fill=wash,minimum width=1.45cm,minimum height=0.4cm] at (7.4,4.5) {excisionase};
+  \node[draw=warm,fill=warmlight,minimum width=0.45cm,minimum height=0.4cm,font=\tiny] at (8.45,4.5) {T};
+
+  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,3.35) {state 0};
+  \draw[rule,line width=1.0pt] (0,2.8) -- (6.0,2.8);
+  \node[draw=accent,fill=accentlight,minimum width=0.95cm,minimum height=0.4cm] at (0.7,2.8) {$P_{state}$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (1.7,2.8) {attB};
+  \node[draw=warm,fill=warmlight,minimum width=0.55cm,minimum height=0.4cm,font=\tiny] at (2.55,2.8) {T$\rightarrow$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (3.35,2.8) {attP};
+  \node[draw=ink,fill=wash,minimum width=0.45cm,minimum height=0.4cm] at (4.2,2.8) {$q$};
+  \node[below,text=muted,font=\tiny] at (4.2,2.45) {$q=0$};
+
+  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,1.85) {state 1};
+  \draw[rule,line width=1.0pt] (0,1.3) -- (6.0,1.3);
+  \node[draw=accent,fill=accentlight,minimum width=0.95cm,minimum height=0.4cm] at (0.7,1.3) {$P_{state}$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (1.7,1.3) {attP};
+  \node[draw=warm,fill=warmlight,minimum width=0.55cm,minimum height=0.4cm,font=\tiny] at (2.55,1.3) {T$\leftarrow$};
+  \node[draw=ink,fill=white,minimum width=0.6cm,minimum height=0.4cm,font=\tiny] at (3.35,1.3) {attB};
+  \node[draw=ink,fill=wash,minimum width=0.45cm,minimum height=0.4cm] at (4.2,1.3) {$q$};
+  \node[below,text=muted,font=\tiny] at (4.2,0.95) {$q=1$};
+
+  \draw[->,thick,warm] (6.4,2.55) -- (6.4,1.55);
+  \node[text=warm,font=\tiny,anchor=west] at (6.55,2.05) {int};
+  \draw[->,thick,accent] (7.3,1.55) -- (7.3,2.55);
+  \node[text=accent,font=\tiny,anchor=west] at (7.45,2.05) {xis};
+\end{tikzpicture}
+\caption{A 1-bit cold register stores the bit in DNA orientation. The integrase writes one orientation and the excisionase reverses it.}
+\label{fig:cold}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,scale=1.35,transform shape,every node/.style={rounded corners=2pt}]
+  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,6.1) {HOT REGISTER};
+  \draw[rule,line width=1.1pt] (0,4.6) -- (4.3,4.6);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,4.6) {$P_{tet}$};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (1.35,4.6) {};
+  \node[draw=ink,fill=wash,minimum width=0.75cm,minimum height=0.4cm] at (2.3,4.6) {LacI};
+  \node[draw=warm,fill=warmlight,minimum width=0.45cm,minimum height=0.4cm,font=\tiny] at (3.2,4.6) {T};
+  \draw[rule,line width=1.1pt] (0,2.8) -- (4.3,2.8);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (0.7,2.8) {$P_{lac}$};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (1.35,2.8) {};
+  \node[draw=ink,fill=wash,minimum width=0.75cm,minimum height=0.4cm] at (2.3,2.8) {TetR};
+  \node[draw=warm,fill=warmlight,minimum width=0.45cm,minimum height=0.4cm,font=\tiny] at (3.2,2.8) {T};
+  \draw[-{Bar},thick] (2.3,4.35) .. controls (0.3,3.9) and (0.3,3.4) .. (0.7,2.98);
+  \node[left,text=muted,font=\tiny,align=right] at (-0.1,3.7) {LacI represses\\$P_{lac}$};
+  \draw[-{Bar},thick] (2.3,2.55) .. controls (3.6,3.2) and (3.6,4.0) .. (2.9,4.38);
+  \node[right,text=muted,font=\tiny,align=left] at (3.8,3.7) {TetR represses\\$P_{tet}$};
+  \node[regular polygon,regular polygon sides=6,draw=warm,fill=warmlight,minimum size=0.5cm,inner sep=0pt,font=\tiny] (iptg) at (2.3,5.6) {IPTG};
+  \draw[->,thick,warm] (iptg.south) -- (2.3,4.82);
+  \node[regular polygon,regular polygon sides=6,draw=warm,fill=warmlight,minimum size=0.5cm,inner sep=0pt,font=\tiny] (atc) at (2.3,1.8) {aTc};
+  \draw[->,thick,warm] (atc.north) -- (2.3,2.58);
+  \node[anchor=west,text=ink,font=\tiny] at (5.3,4.6) {state A: LacI high};
+  \node[anchor=west,text=ink,font=\tiny] at (5.3,2.8) {state B: TetR high};
+\end{tikzpicture}
+\caption{A 1-bit hot register stores the bit in protein. Two repressors shut each other off, and IPTG or aTc flips the loop between its two stable states.}
+\label{fig:hot}
+\end{figure}
+
+The workbench uses both. The counters that have to survive division use DNA registers. States that change within an experiment use the protein toggle.
 
 \section{Analog logic}
 
