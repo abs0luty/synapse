@@ -709,6 +709,8 @@ strong & 300 & 60 \\
 \end{minipage}
 \end{table}
 
+The equations are assembled from standard parts rather than taken whole from one paper. The protein balance and the regulatory Hill terms are the standard gene-expression and repressor models used in the repressilator and the toggle switch \cite{elowitz2000,gardner2000}, and the gate thresholds follow the repressor-library work \cite{stanton2014}. The ClpXP term follows the shared-protease and queueing picture \cite{jadhav2025,ghanbarpour2024}. The inverse $u^*$ and the three feasibility conditions are derived here for this project.
+
 The model is a design-rule calculator, not a calibrated strain model. The parameters are chosen to expose the two-sided constraint, and the low-substrate half-lives implied by $V_{\max}/(K_m+B)$ are about 0.25 to 1.0 min for the active tags. They sit in the range reported for well-exposed GFP-ssrA but are faster than bulk endogenous tagged proteins. ClpX unfolds the substrate and feeds it into ClpP \cite{ghanbarpour2024}. It is the bottleneck in the shared pool \cite{jadhav2025}. SspB delivery is not modelled.
 
 \subsection{The pincer}
@@ -833,6 +835,10 @@ Promoter $K$ and $n$ values and expression strengths are design parameters. The 
 \bibitem{chappell2015} Chappell, J., Takahashi, M. K., \& Lucks, J. B. (2015). Creating small transcription activating RNAs. \emph{Nature Chemical Biology, 11}, 214--220.
 
 \bibitem{daniel2013} Daniel, R., Rubens, J. R., Sarpeshkar, R., \& Lu, T. K. (2013). Synthetic analog computation in living cells. \emph{Nature, 497}, 698--702.
+
+\bibitem{elowitz2000} Elowitz, M. B., \& Leibler, S. (2000). A synthetic oscillatory network of transcriptional regulators. \emph{Nature, 403}, 335--338.
+
+\bibitem{gardner2000} Gardner, T. S., Cantor, C. R., \& Collins, J. J. (2000). Construction of a genetic toggle switch in \emph{Escherichia coli}. \emph{Nature, 403}, 339--342.
 
 \bibitem{ghanbarpour2024} Ghanbarpour, A., Sauer, R. T., \& Davis, J. H. (2024). A proteolytic AAA+ machine poised to unfold protein substrates. \emph{Nature Communications, 15}, 9681.
 
