@@ -647,30 +647,43 @@ A level condition uses \texttt{above(clock,K)} with the clock normalized to the 
 
 \begin{figure}[!ht]
 \centering
-\begin{tikzpicture}
-\begin{axis}[
-  width=14cm, height=6cm,
-  xmin=0, xmax=1, ymin=0, ymax=1.05,
-  xlabel={input (normalized)}, ylabel={promoter output},
-  axis lines=left,
-  tick align=outside,
-  label style={font=\sffamily\scriptsize},
-  tick label style={font=\sffamily\tiny},
-  legend style={draw=none, fill=none, font=\sffamily\tiny, at={(0.5,1.06)}, anchor=south, legend columns=2},
-  every axis plot/.append style={line width=0.9pt},
-]
-\addplot[draw=none,fill=wash,forget plot] coordinates {(0,0)(0.5,0)(0.5,1.05)(0,1.05)} \closedcycle;
-\addplot[draw=none,fill=accentlight,forget plot] coordinates {(0.5,0)(1,0)(1,1.05)(0.5,1.05)} \closedcycle;
-\addplot[accent,domain=0:1,samples=200] {x^4/(0.5^4+x^4)};
-\addplot[muted,dashed,domain=0:1,samples=200] {x^4/(0.3^4+x^4)};
-\draw[dashed,rule] (axis cs:0.5,0) -- (axis cs:0.5,0.5) -- (axis cs:0,0.5);
-\node[text=muted,font=\tiny,anchor=west] at (axis cs:0.52,0.43) {$K=0.5$};
-\node[text=muted,font=\tiny] at (axis cs:0.22,0.9) {logic 0};
-\node[text=muted,font=\tiny] at (axis cs:0.78,0.9) {logic 1};
-\legend{$K=0.5$, $K=0.3$}
-\end{axis}
-\end{tikzpicture}
-\caption{A promoter as a threshold. Output is low below $K$ and high above $K$, and the Hill coefficient sets how sharp the transition is. A level condition reads the curve as a logic value.}
+\resizebox{0.9\textwidth}{!}{%
+\begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
+  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,6.5) {aTc $<A$};
+  \draw[rule,line width=1.1pt] (0,5.4) -- (8.2,5.4);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (1.0,5.4) {$P_{tet}$};
+  \node[draw=ink,fill=white,minimum width=0.3cm,minimum height=0.4cm,inner sep=0pt] at (1.75,5.4) {};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (2.25,5.4) {};
+  \node[draw=ink,fill=wash,minimum width=1.2cm,minimum height=0.4cm] at (3.3,5.4) {sfGFP};
+  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (4.35,5.4) {T};
+  \node[circle,draw=ink,fill=white,minimum size=0.6cm,inner sep=0pt] (t1) at (1.75,6.2) {TetR};
+  \draw[->,thick] (t1.south) -- (1.75,5.62);
+  \node[draw=accent,fill=white,minimum width=0.8cm,minimum height=0.35cm,font=\tiny] (r1) at (0.8,4.4) {RNAP};
+  \draw[->,thick,accent] (r1.north) -- (1.0,5.1);
+  \draw[fail,thick] (0.85,4.72) -- (1.15,5.0);
+  \draw[fail,thick] (0.85,5.0) -- (1.15,4.72);
+  \node[text=fail,font=\tiny] at (2.3,4.65) {RNAP blocked};
+  \node[anchor=west,text=muted,font=\tiny] at (5.2,5.4) {output off};
+
+  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,3.95) {aTc $>A$};
+  \draw[rule,line width=1.1pt] (0,2.7) -- (8.2,2.7);
+  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (1.0,2.7) {$P_{tet}$};
+  \node[draw=ink,fill=white,minimum width=0.3cm,minimum height=0.4cm,inner sep=0pt] at (1.75,2.7) {};
+  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (2.25,2.7) {};
+  \node[draw=ink,fill=wash,minimum width=1.2cm,minimum height=0.4cm] at (3.3,2.7) {sfGFP};
+  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (4.35,2.7) {T};
+  \node[circle,draw=ink,fill=white,minimum size=0.6cm,inner sep=0pt] (t2) at (1.75,3.55) {TetR};
+  \node[regular polygon,regular polygon sides=6,draw=warm,fill=warmlight,minimum size=0.5cm,inner sep=0pt,font=\tiny] (atc) at (0.5,3.55) {aTc};
+  \draw[->,thick,warm] (atc.east) -- (1.4,3.55);
+  \draw[dashed,rule] (1.75,2.92) -- (1.75,3.2);
+  \node[draw=accent,fill=white,minimum width=0.8cm,minimum height=0.35cm,font=\tiny] (r2) at (0.8,1.7) {RNAP};
+  \draw[->,thick,accent] (r2.north) -- (1.0,2.42);
+  \draw[->,thick,accent] (1.2,1.7) .. controls (2.6,1.15) and (4.2,1.15) .. (5.1,1.7);
+  \node[text=accent,font=\tiny] at (3.0,1.08) {transcription};
+  \node[anchor=west,text=muted,font=\tiny] at (5.2,2.7) {output on};
+\end{tikzpicture}%
+}
+\caption{A promoter reads an input as a condition. Below the inducer threshold $A$, TetR occupies the operator and blocks RNAP, so the output is off. Above $A$, TetR is released, RNAP transcribes, and the output is on.}
 \label{fig:phase}
 \end{figure}
 
