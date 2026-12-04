@@ -228,7 +228,7 @@ A promoter is a gate. A repressor protein binds an operator in the promoter and 
   \node at (10.7,2.80) {1}; \node at (11.35,2.80) {1}; \node at (12.1,2.80) {1};
 \end{tikzpicture}%
 }
-\caption{Three gates built from repressors, each with its truth table. NOT uses one operator, NOR two, and AND two NOT stages feeding a NOR.}
+\caption{Three gates built from repressors, each with its truth table. NOT uses one operator, NOR two, and AND two NOT stages feeding a NOR. T marks a terminator.}
 \label{fig:gatesdna}
 \end{figure}
 
@@ -295,11 +295,11 @@ A compiler cannot invent orthogonal parts. It can only use parts someone has cha
 
 A circuit that counts days or remembers a dose has to store a bit. The workbench uses two kinds of 1-bit register, and they trade stability against speed.
 
-A cold register stores the bit in DNA. A recombinase inverts a segment between attB and attP, and the orientation is the state. The reaction is directional. The integrase writes one orientation, and an excisionase, also called a recombination directionality factor, drives it back. The state survives dilution and division because it is part of the chromosome. Writing is slow, since the cell has to express the recombinase first, and the site stays occupied until the next write.
+A cold register stores the bit in DNA. A recombinase inverts a segment between attB and attP, and the orientation is the state. The segment carries a terminator, the T in the drawing: in one orientation it blocks the transcript from the promoter, in the other it lets it through. The integrase writes one orientation, and an excisionase, also called a recombination directionality factor, drives it back. The state survives dilution and division because it is part of the chromosome. Writing is slow, since the cell has to express the recombinase first.
 
 \begin{figure}[H]
 \centering
-\resizebox{0.93\textwidth}{!}{%
+\resizebox{0.90\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
   \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,7.0) {1-BIT COLD REGISTER (DNA)};
   \draw[rule,line width=1.1pt] (0,6.2) -- (3.8,6.2);
@@ -346,7 +346,7 @@ A cold register stores the bit in DNA. A recombinase inverts a segment between a
 }
 
 \vspace{0.25cm}
-\resizebox{0.93\textwidth}{!}{%
+\resizebox{0.90\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
   \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,6.7) {1-BIT HOT REGISTER (PROTEIN)};
   \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,5.9) {state A};
