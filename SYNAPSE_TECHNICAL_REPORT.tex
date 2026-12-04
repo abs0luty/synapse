@@ -141,7 +141,7 @@ Ethylene is a gas. It diffuses out of the leaf, its concentration is hard to set
 
 The question was bigger than the plant. A promoter is a production knob. It cannot delete what is already there. Once a circuit has to switch states, remember an event, count time or compare two signals, transcription alone is not enough, so \textbf{synthetic biology eventually needs logic}: gates that combine signals, clocks that keep time and degradation that clears the old state.
 
-Synthetic biology is also moving toward computation. AI models now design proteins and predict promoter strength, and the field is starting to treat cells as programmable systems. The missing piece is an abstraction layer that handles the logic with cell mechanisms, so you program the behaviour and not the DNA, the way a programming language hides the machine code. Around then I found Cello, which compiled Boolean logic into DNA and assigned gates from a characterized library \cite{nielsen2016}. I read the research, experimented a little and laid some groundwork for potential instruments like this. This draft I called SYNAPSE.
+Synthetic biology is also moving toward computation. AI models now design proteins and predict promoter strength, and the field is starting to treat cells as programmable systems. The missing piece is an abstraction layer that handles the logic with cell mechanisms, so you program the behaviour and not the DNA, the way a programming language hides the machine code. Around then I found Cello, which compiled Boolean logic into DNA and assigned gates from a characterized library \cite{nielsen2016}. Cello stopped at combinational gates. I wanted to extend it: the same compiler should handle time, analog levels and memory, treat degradation and recombinases as first-class parts, and show the DNA it would order. I read the research, experimented a little and laid some groundwork for potential instruments like this. This draft I called SYNAPSE.
 
 It is a compiler, a simulator and a construct workbench for temporal gene circuits.
 
@@ -299,7 +299,7 @@ A cold register stores the bit in DNA. A recombinase inverts a segment between a
 
 A hot register stores the bit in protein. The toggle memory is the canonical version: two repressors shut each other off, so the loop has two stable states. A transient input flips it from one state to the other, and the proteins hold the state as long as the cell transcribes them. It writes fast and can be read at any time, but it costs energy, it can flip on noise, and it is lost if the loop is broken.
 
-\begin{figure}[!ht]
+\begin{figure}[H]
 \centering
 \resizebox{0.95\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
