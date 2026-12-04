@@ -139,7 +139,7 @@ The fix was a second layer. The ssrA tag marks a protein for destruction. ClpX u
 
 Ethylene is a gas. It diffuses out of the leaf, its concentration is hard to set and hard to measure, and the drought response runs through several hormones at once (ABA, ethylene, cytokinin and auxin) with crosstalk at every step. ACC deaminase changes one node in that network, and the readout I cared about, water use, sits several steps away. Soil adds its own variability. Even a perfect promoter would have been a small lever on a messy system, so the plant was the wrong chassis for the question I actually wanted to ask.
 
-The question was bigger than the plant. A promoter is a production knob. It cannot delete what is already there. Once a circuit has to switch states, remember an event, count time or compare two signals, transcription alone is not enough, so \textbf{synthetic biology eventually needs logic}: gates that combine signals, clocks that keep time and degradation that clears the old state.
+Once a circuit has to switch and store states, count time, compare and condition on signals, transcription alone is not enough, so \textbf{synthetic biology eventually needs logic}: gates that combine signals, clocks that keep time and degradation that clears the old state.
 
 Synthetic biology is also moving toward computation. AI models now design proteins and predict promoter strength, and the field is starting to treat cells as programmable systems. The missing piece is an abstraction layer that handles the logic with cell mechanisms, so you program the behaviour and not the DNA, the way a programming language hides the machine code. Around then I found Cello, which compiled Boolean logic into DNA and assigned gates from a characterized library \cite{nielsen2016}. Cello stopped at combinational gates. I wanted to extend it: the same compiler should handle time, analog levels and memory, treat degradation and recombinases as first-class parts, and show the DNA it would order. I read the research, experimented a little and laid some groundwork for potential instruments like this. This draft I called SYNAPSE.
 
@@ -237,7 +237,7 @@ Figure~\ref{fig:gatesdna} shows three gates at the DNA level. A NOT gate is one 
 
 
 
-The compiler takes a truth table and searches a NOR/NOT network, so any Boolean function is a composition of these gates. Larger circuits use the same path: the workbench's 4-bit ripple-carry adder compiles to 17 gates and 29,579 bp, and the demo is at \href{https://abs0luty.github.io/synapse/#/four_bit_binary_adder}{\texttt{abs0luty.github.io/synapse}} (the 4-bit adder example). None of this works without a library of repressors that ignore each other.
+The compiler takes a truth table and searches a NOR/NOT network, so any Boolean function is a composition of these gates. Larger circuits use the same path: the workbench's 4-bit ripple-carry adder compiles to 17 gates and 29,579 bp, and the demo is at \href{https://abs0luty.github.io/synapse/#/four_bit_binary_adder}{\texttt{abs0luty.github.io/synapse}} (the 4-bit adder example).
 
 \section{Orthogonality}
 
@@ -289,7 +289,7 @@ Three routes could extend the vocabulary. Natural orthologs add characterized pa
 \end{figure}
 
 
-The bottleneck is measurement, not sequence space. A compiler cannot invent orthogonal parts. It can only use parts someone has characterized. SYNAPSE sits on top of the library, and the current build is deliberately small. What it adds is the layer that turns a description of behaviour into a circuit graph, a simulation, and a construct, so the distance between ``I want this waveform'' and ``order this DNA'' becomes one place to work.
+A compiler cannot invent orthogonal parts. It can only use parts someone has characterized. SYNAPSE sits on top of the library, and the current build is deliberately small. What it adds is the layer that turns a description of behaviour into a circuit graph, a simulation, and a construct, so the distance between ``I want this waveform'' and ``order this DNA'' becomes one place to work.
 
 \section{Memory and registers}
 
@@ -663,7 +663,7 @@ A level condition uses \texttt{above(clock,K)} with the clock normalized to the 
   \draw[fail,thick] (0.85,4.72) -- (1.15,5.0);
   \draw[fail,thick] (0.85,5.0) -- (1.15,4.72);
   \node[text=fail,font=\tiny] at (2.3,4.65) {RNAP blocked};
-  \node[anchor=west,text=muted,font=\tiny] at (5.2,5.4) {output off};
+  \node[anchor=west,text=muted,font=\tiny] at (5.2,5.65) {output off};
 
   \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,3.95) {aTc $>A$};
   \draw[rule,line width=1.1pt] (0,2.7) -- (8.2,2.7);
@@ -680,7 +680,7 @@ A level condition uses \texttt{above(clock,K)} with the clock normalized to the 
   \draw[->,thick,accent] (r2.north) -- (1.0,2.42);
   \draw[->,thick,accent] (1.2,1.7) .. controls (2.6,1.15) and (4.2,1.15) .. (5.1,1.7);
   \node[text=accent,font=\tiny] at (3.0,1.08) {transcription};
-  \node[anchor=west,text=muted,font=\tiny] at (5.2,2.7) {output on};
+  \node[anchor=west,text=muted,font=\tiny] at (5.2,2.95) {output on};
 \end{tikzpicture}%
 }
 \caption{A promoter reads an input as a condition. Below the inducer threshold $A$, TetR occupies the operator and blocks RNAP, so the output is off. Above $A$, TetR is released, RNAP transcribes, and the output is on.}
