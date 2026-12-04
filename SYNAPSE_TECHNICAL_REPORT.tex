@@ -645,46 +645,42 @@ Phase is a position in the cycle, like the time on a clock face. A level conditi
 
 A level condition uses \texttt{above(clock,K)} with the clock normalized to the promoter's 0--1 range. $K=0.1$ is a Cello gate threshold in RPU, so the clock-to-RPU mapping is a calibration assumption.
 
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=14cm, height=6cm,
+  xmin=0, xmax=1, ymin=0, ymax=1.05,
+  xlabel={input (normalized)}, ylabel={promoter output},
+  axis lines=left,
+  tick align=outside,
+  label style={font=\sffamily\scriptsize},
+  tick label style={font=\sffamily\tiny},
+  legend style={draw=none, fill=none, font=\sffamily\tiny, at={(0.5,1.06)}, anchor=south, legend columns=2},
+  every axis plot/.append style={line width=0.9pt},
+]
+\addplot[draw=none,fill=wash,forget plot] coordinates {(0,0)(0.5,0)(0.5,1.05)(0,1.05)} \closedcycle;
+\addplot[draw=none,fill=accentlight,forget plot] coordinates {(0.5,0)(1,0)(1,1.05)(0.5,1.05)} \closedcycle;
+\addplot[accent,domain=0:1,samples=200] {x^4/(0.5^4+x^4)};
+\addplot[muted,dashed,domain=0:1,samples=200] {x^4/(0.3^4+x^4)};
+\draw[dashed,rule] (axis cs:0.5,0) -- (axis cs:0.5,0.5) -- (axis cs:0,0.5);
+\node[text=muted,font=\tiny,anchor=west] at (axis cs:0.52,0.43) {$K=0.5$};
+\node[text=muted,font=\tiny] at (axis cs:0.22,0.9) {logic 0};
+\node[text=muted,font=\tiny] at (axis cs:0.78,0.9) {logic 1};
+\legend{$K=0.5$, $K=0.3$}
+\end{axis}
+\end{tikzpicture}
+\caption{A promoter as a threshold. Output is low below $K$ and high above $K$, and the Hill coefficient sets how sharp the transition is. A level condition reads the curve as a logic value.}
+\label{fig:phase}
+\end{figure}
+
 Two inputs can be compared by one promoter with an activation arm for $a$ and a repression arm for $b$:
 \begin{equation}
 y=\frac{a^n}{K_a^n+a^n}\cdot\frac{K_b^m}{K_b^m+b^m}.
 \end{equation}
 The activation arm exceeds the repression arm when $a/K_a>b/K_b$, so the ratio of the two promoter constants sets the comparison threshold. In a repressor-only library the activation arm is a derepression: $a$ represses an intermediate $R$, and $R$ and $b$ both repress the output promoter, so the output is high only when $a$ is high and $b$ is low. This is the same Hill arithmetic as subtraction and ratio. The comparator is the sign of the difference.
 
-\begin{figure}[!ht]
-\centering
-\begin{tikzpicture}
-\begin{groupplot}[
-  group style={group size=1 by 2, vertical sep=0.35cm},
-  width=15.0cm,height=4.4cm,
-  xmin=0,xmax=210,
-  axis lines=left,
-  tick label style={font=\sffamily\scriptsize,color=muted},
-  label style={font=\sffamily\scriptsize,color=muted},
-]
-\nextgroupplot[ylabel={clock},ymin=0,ymax=1.08]
-\addplot[accent,thick] table[col sep=comma,x=t,y=clock] {phase_traces.csv};
-\draw[rule] (axis cs:0,0.1) -- (axis cs:210,0.1);
-\node[font=\sffamily\tiny,color=muted,anchor=west] at (axis cs:170,0.13) {$K=0.1$};
-\fill[accentlight,opacity=0.55] (axis cs:25.9,0) rectangle (axis cs:51.75,1.0);
-\fill[accentlight,opacity=0.55] (axis cs:129.4,0) rectangle (axis cs:155.25,1.0);
-\node[font=\sffamily\tiny,color=accent] at (axis cs:38,0.9) {phase window};
-\nextgroupplot[
-  ylabel={conditions},ymin=-0.05,ymax=1.25,xlabel={time (min)},
-  legend style={draw=none,font=\sffamily\tiny,at={(0.02,0.98)},anchor=north west},
-  legend cell align=left,
-]
-\addplot[accent,thick,const plot] table[col sep=comma,x=t,y expr={0.85+0.2*\thisrow{above}}] {phase_traces.csv};
-\addlegendentry{above($K$)}
-\addplot[warm,thick,const plot] table[col sep=comma,x=t,y expr={0.45+0.2*\thisrow{during}}] {phase_traces.csv};
-\addlegendentry{during(0.25,0.5)}
-\addplot[fail,thick,const plot] table[col sep=comma,x=t,y expr={0.05+0.2*\thisrow{composed}}] {phase_traces.csv};
-\addlegendentry{above AND NOT during}
-\end{groupplot}
-\end{tikzpicture}
-\caption{Top: a clock with a level threshold and a phase window. Bottom: the level condition, the phase condition and their composition.}
-\label{fig:phase}
-\end{figure}
+
 
 \section{The physical model}\label{sec:model}
 
@@ -694,7 +690,7 @@ For each signal $i$, the protein balance is
 \begin{equation}
 \frac{dP_i}{dt}=k_{\mathrm{prod}}u_i-\delta P_i-v_i,
 \end{equation}
-where $u_i\in[u_{\mathrm{basal}},u_{\max}]$ is the promoter output, $\delta=\ln 2/t_{1/2}^{\mathrm{growth}}$ is dilution, and $v_i$ is ClpXP degradation. ClpXP is a shared pool, so degradation depends on the other tagged proteins:
+where $u_i\in[u_{\mathrm{basal}},u_{\max}]$ is the promoter output, $\delta=\ln 2/t_{1/2}^{\mathrm{growth}}$ is dilution, and $v_i$ is ClpXP degradation, a Michaelis--Menten term with a shared pool, so degradation depends on the other tagged proteins:
 \begin{equation}
 v_i=\frac{V_{\max,i}P_i}{K_{m,i}\left(1+\sum_{j\ne i}P_j/K_{m,j}\right)+P_i+B}.
 \end{equation}
@@ -764,7 +760,7 @@ strong & 300 & 60 \\
 \end{minipage}
 \end{table}
 
-The equations are assembled from standard parts rather than taken whole from one paper. The protein balance and the regulatory Hill terms are the standard gene-expression and repressor models used in the repressilator and the toggle switch \cite{elowitz2000,gardner2000}, and the gate thresholds follow the repressor-library work \cite{stanton2014}. The ClpXP term follows the shared-protease and queueing picture \cite{jadhav2025,ghanbarpour2024}. The inverse $u^*$ and the three feasibility conditions are derived here for this project.
+The equations are assembled from standard parts rather than taken whole from one paper. The protein balance and the regulatory Hill terms are the standard gene-expression and repressor models used in the repressilator and the toggle switch \cite{elowitz2000,gardner2000}, and the gate thresholds follow the repressor-library work \cite{stanton2014}. The ClpXP term is Michaelis--Menten with a shared pool, following the protease and queueing picture \cite{jadhav2025,ghanbarpour2024}. The inverse $u^*$ and the three feasibility conditions are derived here for this project.
 
 The model is a design-rule calculator, not a calibrated strain model. The parameters are chosen to expose the two-sided constraint, and the low-substrate half-lives implied by $V_{\max}/(K_m+B)$ are about 0.25 to 1.0 min for the active tags. They sit in the range reported for well-exposed GFP-ssrA but are faster than bulk endogenous tagged proteins. ClpX unfolds the substrate and feeds it into ClpP \cite{ghanbarpour2024}. It is the bottleneck in the shared pool \cite{jadhav2025}. SspB delivery is not modelled.
 
@@ -847,9 +843,9 @@ The program never names a promoter or a gate. It names a clock, two counters and
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[height=5.2cm]{chrono_slice1.pdf}\\[2pt]
-\includegraphics[height=5.2cm]{chrono_slice2.pdf}\\[2pt]
-\includegraphics[height=5.2cm]{chrono_slice3.pdf}
+\includegraphics[height=6.4cm]{chrono_slice1.pdf}\\[2pt]
+\includegraphics[height=6.4cm]{chrono_slice2.pdf}\\[2pt]
+\includegraphics[height=6.4cm]{chrono_slice3.pdf}
 \caption{The compiled chronotherapy netlist, split into three rows: the repressilator and daily counter, the weekly counter, and the conditions.}
 \label{fig:pipeline}
 \end{figure}
