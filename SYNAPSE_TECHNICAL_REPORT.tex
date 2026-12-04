@@ -690,12 +690,12 @@ v_i=\frac{V_{\max,i}P_i}{K_{m,i}\left(1+\sum_{j\ne i}P_j/K_{m,j}\right)+P_i+B}.
 \end{equation}
 The numerator is the substrate and the denominator is the queue: this protein, its competitors, and a background load $B$ in $K_m$ units. When the pool is free the rate is first order in $P_i$; when it is saturated it caps at $V_{\max,i}$. Each protein's share of the pool is $v_i/V_{\max,i}$, and the shares cannot sum past one.
 
-The regulatory layer is a Hill transfer function. Each activator contributes an activation factor and each repressor a repression factor, and the product is an AND:
+The regulatory layer is a Hill transfer function. Read $d_i$ as one dial that says how strongly the promoter of gene $i$ is switched on. The dial starts at the leak $b_i$. Each activator adds a factor between zero and one: near zero when the activator is absent, near one when it is plentiful. Each repressor adds a factor that does the opposite. The factors multiply, so the dial only opens when every activator is present and every repressor is absent, which is an AND:
 \begin{equation}
 d_i=b_i+g_i\prod_{j\in\mathrm{Act}(i)}\frac{P_j}{K_{ij}+P_j}\prod_{j\in\mathrm{Rep}(i)}\frac{1}{1+(P_j/K_{ij})^{n_{ij}}},
 \qquad P_i=A_i d_i.
 \end{equation}
-Here $b_i$ is the basal drive, $g_i$ scales the regulated part, and $A_i$ converts the dimensionless drive into protein. The promoter is TetR-repressed and aTc-induced, a Hill function that rises from the leak $u_{\mathrm{basal}}$ to $u_{\max}$ with half-saturation $K_a$.
+For an activator, $P_j/(K_{ij}+P_j)$ is the fraction of its binding sites that are occupied; for a repressor, the second factor is the fraction that are still free. In both cases $K_{ij}$ is the regulator level that gives the halfway point and $n_{ij}$ sets how sharp the step is. $g_i$ sets how far the dial can move above the leak, and $A_i$ converts the dial reading into a protein concentration, so $d_i$ is dimensionless and $P_i$ has units. Take a gene switched on by AraC and off by TetR: its dial is $b+g\cdot(\text{AraC factor})\cdot(\text{TetR factor})$. With neither present it sits at the leak; adding AraC pushes the first factor toward one, adding TetR pushes the second toward zero, and the gene only turns on when AraC is there and TetR is not. The promoter is TetR-repressed and aTc-induced, a Hill function that rises from the leak $u_{\mathrm{basal}}$ to $u_{\max}$ with half-saturation $K_a$.
 
 For a target $P_i^*(t)$, solve the balance for the promoter output:
 \begin{equation}
