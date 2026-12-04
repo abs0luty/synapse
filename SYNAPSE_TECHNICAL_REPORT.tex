@@ -297,11 +297,9 @@ A circuit that counts days or remembers a dose has to store a bit. The workbench
 
 A cold register stores the bit in DNA. A recombinase inverts a segment between attB and attP, and the orientation is the state. The reaction is directional. The integrase writes one orientation, and an excisionase, also called a recombination directionality factor, drives it back. The state survives dilution and division because it is part of the chromosome. Writing is slow, since the cell has to express the recombinase first, and the site stays occupied until the next write.
 
-A hot register stores the bit in protein. The toggle memory is the canonical version: two repressors shut each other off, so the loop has two stable states. A transient input flips it from one state to the other, and the proteins hold the state as long as the cell transcribes them. It writes fast and can be read at any time, but it costs energy, it can flip on noise, and it is lost if the loop is broken.
-
 \begin{figure}[H]
 \centering
-\resizebox{0.95\textwidth}{!}{%
+\resizebox{0.93\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
   \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,7.0) {1-BIT COLD REGISTER (DNA)};
   \draw[rule,line width=1.1pt] (0,6.2) -- (3.8,6.2);
@@ -348,7 +346,7 @@ A hot register stores the bit in protein. The toggle memory is the canonical ver
 }
 
 \vspace{0.25cm}
-\resizebox{0.95\textwidth}{!}{%
+\resizebox{0.93\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
   \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,6.7) {1-BIT HOT REGISTER (PROTEIN)};
   \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,5.9) {state A};
@@ -386,6 +384,8 @@ A hot register stores the bit in protein. The toggle memory is the canonical ver
 \caption{Two 1-bit registers. Top: the cold register stores the bit in DNA orientation. The integrase writes one orientation and the excisionase reverses it. Bottom: the hot register stores the bit in protein. Two repressors shut each other off, and IPTG or aTc flips the loop between its two stable states.}
 \label{fig:registers}
 \end{figure}
+
+A hot register stores the bit in protein. The toggle memory is the canonical version: two repressors shut each other off, so the loop has two stable states. A transient input flips it from one state to the other, and the proteins hold the state as long as the cell transcribes them. It writes fast and can be read at any time, but it costs energy, it can flip on noise, and it is lost if the loop is broken.
 
 The workbench uses both. The counters that have to survive division use DNA registers. States that change within an experiment use the protein toggle.
 
@@ -453,11 +453,11 @@ the transfer function of an incoherent feed-forward loop \cite{daniel2013,basu20
 
 \section{Clocks}
 
-Analog levels describe a steady state. Time is the other axis, and a clock is a protein oscillator plus a way to read it. The workbench can prescribe a waveform, but the more useful case is to simulate an oscillator and measure the period that comes out. The canonical three-node repressilator is a ring of three repressors, each repressing the next. Each protein is made at a constant rate and shut off by the one before it, and it leaves at its own rate $\delta$:
+Analog levels describe a steady state. Time is the other axis, and a clock is a protein oscillator plus a way to read it. The workbench can prescribe a waveform, but the more useful case is to simulate an oscillator and measure the period that comes out. The canonical three-node repressilator is a ring of three repressors. Write $x_i$ for the level of one of them, with $x_1$ repressing $x_2$, $x_2$ repressing $x_3$ and $x_3$ repressing $x_1$, so the indices wrap around the ring. Each protein is made at rate $\alpha$ until the previous repressor binds its promoter, and it leaves at its own rate $\delta$:
 \begin{equation}
 \frac{dx_i}{dt}=\frac{\alpha}{1+x_{i-1}^{n}}-\delta x_i.
 \end{equation}
-The first term is the production rate $\alpha$ divided by a Hill factor, which drops the moment $x_{i-1}$ binds the promoter. The second term is loss. Because each repressor rises until the one before it shuts it off, the ring never settles and the three levels rise and fall in sequence. The period is not an input. The simulator integrates the ODE, finds the last two peaks, and returns the interval between them, which is the time for one full cycle. The measured period for the default parameters is 150.5 min without a tag.
+The first term is production. The Hill factor is close to one while $x_{i-1}$ is low and close to zero once it is high, and $n$ sets how sharp that shutoff is. The second term is loss. Because the links form a closed loop, no steady level is stable: a high repressor shuts down the next one, which lets the third rise, so the pattern travels around the ring and never settles. The period is not an input. The simulator integrates the ODE, finds the last two peaks, and returns the interval between them, which is the time for one full cycle. The measured period for the default parameters is 150.5 min without a tag.
 
 \begin{figure}[t]
 \centering
@@ -583,6 +583,7 @@ A clock can be divided with a binary counter. The first stage toggles on every c
 
 
 
+\needspace{10\baselineskip}
 \section{Clocks with degrons}
 
 The tag is not only a way to remove a protein. In a clock, it sets the period. A degron is a short peptide tag on a protein. It works like an expiration sticker: the cell's protease machinery reads it and destroys the protein. ssrA is the standard tag, ClpX unfolds the tagged protein, and ClpP cuts it. The repressilator period depends on the degradation rate $\delta$. An ssrA tag raises $\delta$ from dilution to ClpXP turnover, and the period shortens. The simulator appends the tag to the clock CDS and measures the period from the ODE, so the tag is part of the clock, not a decoration on the output.
@@ -677,40 +678,30 @@ The activation arm exceeds the repression arm when $a/K_a>b/K_b$, so the ratio o
 \needspace{10\baselineskip}
 \section{The physical model}\label{sec:model}
 
-The logic layer compiles a truth table. The temporal layer compiles a waveform, and that needs a model of how protein is made and removed. The model has two layers: transcription sets the production rate, and ssrA/ClpXP sets the lifetime. In words, the model is a bookkeeping rule. Production adds protein, and dilution and degradation remove it. The ClpXP pool is a shared cleanup crew, so tagged proteins compete for a limited capacity. The pincer window is a Goldilocks zone: the tag must be strong enough to remove the protein, but not so strong that the promoter cannot keep up.
+The logic layer compiles a truth table. The temporal layer compiles a waveform, and that needs a model of how protein is made and removed. The model has two layers: transcription sets the production rate, and ssrA/ClpXP sets the lifetime. In words, the model is a bookkeeping rule. Production adds protein, and dilution and degradation remove it. The ClpXP pool is a shared cleanup crew, so tagged proteins compete for a limited capacity.
 
-For each signal $i$ the protein balance is production minus removal:
+For each signal $i$, production adds protein and dilution and degradation remove it:
 \begin{equation}
 \frac{dP_i}{dt}=k_{\mathrm{prod}}u_i-\delta P_i-v_i,
 \end{equation}
-where $u_i\in[u_{\mathrm{basal}},u_{\max}]$ is the promoter output, $\delta=\ln 2/t_{1/2}^{\mathrm{growth}}$ is dilution, and $v_i$ is ClpXP degradation, a Michaelis--Menten term with a shared pool, so degradation depends on the other tagged proteins:
+where $u_i\in[u_{\mathrm{basal}},u_{\max}]$ is the promoter output, $\delta=\ln 2/t_{1/2}^{\mathrm{growth}}$ is dilution, and $v_i$ is ClpXP degradation. The protease has a finite pool, so its rate is Michaelis--Menten and the other tagged proteins compete for it:
 \begin{equation}
 v_i=\frac{V_{\max,i}P_i}{K_{m,i}\left(1+\sum_{j\ne i}P_j/K_{m,j}\right)+P_i+B}.
 \end{equation}
-The numerator is the substrate available to the protease, and the denominator is the queue in front of it: this protein $P_i$, the other tagged proteins weighted by their own $K_m$, and $B$, a lumped background load in $K_m$ units, not a concentration. Each ratio $v_i/V_{\max,i}$ is the share of the protease pool that protein $i$ occupies, so the shares cannot exceed one:
-\begin{equation}
-\sum_i \frac{v_i}{V_{\max,i}}\le 1.
-\end{equation}
+The numerator is the substrate and the denominator is the queue: this protein, its competitors, and a background load $B$ in $K_m$ units. When the pool is free the rate is first order in $P_i$; when it is saturated it caps at $V_{\max,i}$. Each protein's share of the pool is $v_i/V_{\max,i}$, and the shares cannot sum past one.
 
-The regulatory layer is a Hill transfer function. A derived node is driven by its regulators, each activator contributing a Hill activation and each repressor a Hill repression:
+The regulatory layer is a Hill transfer function. Each activator contributes an activation factor and each repressor a repression factor, and the product is an AND:
 \begin{equation}
 d_i=b_i+g_i\prod_{j\in\mathrm{Act}(i)}\frac{P_j}{K_{ij}+P_j}\prod_{j\in\mathrm{Rep}(i)}\frac{1}{1+(P_j/K_{ij})^{n_{ij}}},
 \qquad P_i=A_i d_i.
 \end{equation}
-Here $b_i$ is the basal drive, $g_i$ scales the regulated part, and $A_i$ converts the dimensionless drive into protein. The promoter is TetR-repressed and aTc-induced, so its output climbs from the leak $u_{\mathrm{basal}}$ to $u_{\max}$ with half-saturation at $K_a$:
-\begin{equation}
-u(a)=u_{\mathrm{basal}}+(u_{\max}-u_{\mathrm{basal}})\frac{a^n}{K_a^n+a^n}.
-\end{equation}
+Here $b_i$ is the basal drive, $g_i$ scales the regulated part, and $A_i$ converts the dimensionless drive into protein. The promoter is TetR-repressed and aTc-induced, a Hill function that rises from the leak $u_{\mathrm{basal}}$ to $u_{\max}$ with half-saturation $K_a$.
 
-For a target $P_i^*(t)$, invert the balance. Solve for the promoter output that would hold the target at that instant:
+For a target $P_i^*(t)$, solve the balance for the promoter output:
 \begin{equation}
 u_i^*(t)=\frac{\dot{P}_i^*+\delta P_i^*+v_i(P^*)}{k_{\mathrm{prod}}}.
 \end{equation}
-A negative $u^*$ means the target falls faster than the tag can remove protein. A $u^*$ above $u_{\max}$ means the ON state costs more than the promoter can deliver. The first failure belongs to a weak tag, the second to a strong one. A node is feasible only if the tag has enough capacity, the promoter can deliver the required output, and the inducer stays under its ceiling:
-\begin{equation}
-V_{\max,i}\ge V_{\max,i}^{\mathrm{req}},\qquad u_i^*(t)\le u_{\max},\qquad a_i^*(t)\le a_{\mathrm{Tc,max}}
-\end{equation}
-at every time point. The first condition is the protease capacity the target demands. The second ties the tag to the promoter: they compete for the same headroom.
+A negative $u^*$ means the tag cannot supply the fall. A $u^*$ above $u_{\max}$ means the promoter cannot hold the ON state. A node is feasible when neither failure occurs at any time point and the inducer stays under its ceiling.
 
 \begin{table}[t]
 \centering
@@ -753,32 +744,10 @@ strong & 300 & 60 \\
 \end{minipage}
 \end{table}
 
-The equations are assembled from standard parts rather than taken whole from one paper. The protein balance and the regulatory Hill terms are the standard gene-expression and repressor models used in the repressilator and the toggle switch \cite{elowitz2000,gardner2000}, and the gate thresholds follow the repressor-library work \cite{stanton2014}. The ClpXP term is Michaelis--Menten with a shared pool, following the protease and queueing picture \cite{jadhav2025,ghanbarpour2024}. The inverse $u^*$ and the three feasibility conditions are derived here for this project.
+The equations are assembled from standard parts rather than taken whole from one paper. The protein balance and the regulatory Hill terms are the standard gene-expression and repressor models used in the repressilator and the toggle switch \cite{elowitz2000,gardner2000}, and the gate thresholds follow the repressor-library work \cite{stanton2014}. The ClpXP term is Michaelis--Menten with a shared pool, following the protease and queueing picture \cite{jadhav2025,ghanbarpour2024}. The inverse $u^*$ and the feasibility check are derived here for this project.
 
-The model is a design-rule calculator, not a calibrated strain model. The parameters are chosen to expose the two-sided constraint, and the low-substrate half-lives implied by $V_{\max}/(K_m+B)$ are about 0.25 to 1.0 min for the active tags. They sit in the range reported for well-exposed GFP-ssrA but are faster than bulk endogenous tagged proteins. ClpX unfolds the substrate and feeds it into ClpP \cite{ghanbarpour2024}. It is the bottleneck in the shared pool \cite{jadhav2025}. SspB delivery is not modelled.
+The model is a design-rule calculator, not a calibrated strain model. The parameters are chosen to expose the trade between tag strength and promoter load, and the low-substrate half-lives implied by $V_{\max}/(K_m+B)$ are about 0.25 to 1.0 min for the active tags. They sit in the range reported for well-exposed GFP-ssrA but are faster than bulk endogenous tagged proteins. ClpX unfolds the substrate and feeds it into ClpP \cite{ghanbarpour2024}. It is the bottleneck in the shared pool \cite{jadhav2025}. SspB delivery is not modelled.
 
-\subsection{The pincer}
-
-The two constraints pull in opposite directions. A weak tag cannot supply the fall, so $u^*$ goes negative. A strong tag supplies the fall but raises the input needed to hold the ON state, so $u^*$ goes above $u_{\max}$. The feasible strengths sit between the two failures. For the medium pulse, the fall needs $V_{\max}\ge 73.5$, while the ON state at $P^*=80$ can be held only up to about $V_{\max}=236$ for a $K_m=60$ tag. The strong tag at 300 is outside the window. The fast pulse needs $V_{\max}\ge 298.5$, so its window closes. Raising $u_{\max}$ to 1.5 moves the upper bound to about 354 and lets the strong tag back in.
-
-
-
-\subsection{The feasibility result}
-
-Nine targets and five tags. The targets vary in how fast they fall, from a step and a slow pulse through a fast pulse and a sine to a ramp and a two-phase pulse. The tags vary in both maximum rate and affinity. The result is a pass or fail for each pair.
-
-Without a tag, only the step and the ramp pass. Neither needs a real fall. The three active tags pass six of nine. The strong tag passes none. The medium pulse fails without a tag, passes with AANDENYALAA and the intermediate tag, and fails again with the strong tag because the ON state costs 1.271 units of input against a maximum of 1.0. The fast pulse fails for every tag, but for different reasons: AANDENYALAA and the intermediate tag cannot supply the fall. LAA-LAA is short on both the fall and the ON budget. The strong tag can supply the fall but not the ON state. Raising $u_{\max}$ to 1.5 makes the strong tag feasible without changing the degradation, which shows the limit was the promoter. The very fast pulse and the sine are degradation-limited: their required $V_{\max}$ (438.9 to 598.5, and 2198.9 to 2998.5) is far above any tag in the set.
-
-
-
-\noindent\colorbox{wash}{%
-\parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
-\vspace{0.35em}
-The design rule follows from these results. Pick the weakest tag whose maximum rate exceeds the required fall, then check that the promoter can still hold the ON state. If it cannot, raise the promoter ceiling, slow the target, add a second degradation route, or split the signal.
-\vspace{0.35em}
-}}
-
-\clearpage
 \section{Example of usage}\label{sec:chrono}
 
 Say you want cells to fire a reporter at a certain time of day, but only on weekdays and only while a treatment is available. You write that as a program: one pulse a day at a chosen phase, a second divider for the week, and a treatment input. You do not think about promoters, repressors or degradation. The compiler turns the description into a graph of orthogonal repressors, checks that it works, and assembles the DNA into a plasmid.
@@ -804,11 +773,22 @@ result = TemporalDesign(
 print(result.summary())
 \end{lstlisting}
 
-\begin{figure}[!t]
+The program never names a promoter or a gate. It names a clock, two counters and three conditions. The compiler does the rest in three steps. First, each condition becomes a promoter threshold: \texttt{above(daily, 0.1)} is a promoter whose $K$ is 0.1 in RPU, and \texttt{during(clock,s,e)} is a phase window. Second, the conditions are reduced to a NOT/AND netlist. Third, the netlist is assembled into cassettes on a backbone. Figure~\ref{fig:pipeline} shows the compiled graph for this program.
+
+\begin{figure}[p]
+\centering
+\includegraphics[height=5.2cm]{chrono_slice1.pdf}\\[2pt]
+\includegraphics[height=5.2cm]{chrono_slice2.pdf}\\[2pt]
+\includegraphics[height=5.2cm]{chrono_slice3.pdf}
+\caption{The compiled chronotherapy netlist, split into three rows: the repressilator and daily counter, the weekly counter, and the conditions.}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{figure}[p]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=15.5cm, height=5.8cm,
+  width=15.5cm, height=4.2cm,
   xmin=0, xmax=168, ymin=0, ymax=105,
   xlabel={time (h)}, ylabel={signal (normalized)},
   xtick={0,24,48,72,96,120,144,168},
@@ -828,26 +808,14 @@ print(result.summary())
 \legend{daily,weekly,treatment,$Y$}
 \end{axis}
 \end{tikzpicture}
-\caption{The program over one week. The daily clock fires once per day, the weekly clock is high on the weekend, and $Y$ follows the daily pulse only while treatment is on and the weekly gate is low.}
+\caption{The program over one week.  the daily pulse only while treatment is on and the weekly gate is low.}
 \label{fig:chronotrace}
-\end{figure}
-
-The program never names a promoter or a gate. It names a clock, two counters and three conditions. The compiler does the rest in three steps. First, each condition becomes a promoter threshold: \texttt{above(daily, 0.1)} is a promoter whose $K$ is 0.1 in RPU, and \texttt{during(clock,s,e)} is a phase window. Second, the conditions are reduced to a NOT/AND netlist. Third, the netlist is assembled into cassettes on a backbone. Figure~\ref{fig:pipeline} shows the compiled graph for this program.
-
-\begin{figure}[!ht]
-\centering
-\includegraphics[height=6.4cm]{chrono_slice1.pdf}\\[2pt]
-\includegraphics[height=6.4cm]{chrono_slice2.pdf}\\[2pt]
-\includegraphics[height=6.4cm]{chrono_slice3.pdf}
-\caption{The compiled chronotherapy netlist, split into three rows: the repressilator and daily counter, the weekly counter, and the conditions.}
-\label{fig:pipeline}
 \end{figure}
 
 The graph reads top to bottom, left to right within each row: three clock blocks and a condition block. Each box is a piece of DNA, and each arrow is a protein that turns the next piece on or off. The plasmid that carries it is in Figure~\ref{fig:construct}.
 
 One detail in that pipeline is the counter. The day register is four stages and decodes 12. The week register is three stages and decodes 7. Each simultaneous counter is allocated a disjoint slice of the 11-integrase library, but the decode/reset wiring is a design, not a validated cascade.
 
-\clearpage
 \subsection{The construct}
 
 Every design assembles into a backbone followed by cassettes. A cassette is promoter, RBS, CDS and terminator. The DNA layer uses real sequences where the library has them: pUC19 and pBR322 backbones, J23100/J23119 promoters, B0034 RBS and B0015 terminator, codon-optimized LacI, TetR, cI, AraC, LuxR, sfGFP, mCherry, mScarlet, mTurquoise2 and NanoLuc, the Cello Eco1C1G1T1 gate cassettes, and 11 recombinase stages with real attB/attP and integrases. Many other examples, including toggle memory, a 4-bit adder and a metabolite safety window, are in the workbench at \href{https://abs0luty.github.io/synapse/}{\texttt{abs0luty.github.io/synapse}}.
@@ -855,18 +823,18 @@ Every design assembles into a backbone followed by cassettes. A cassette is prom
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\textwidth]{chronotherapy_plasmid.pdf}
+\includegraphics[height=12.0cm]{chronotherapy_plasmid.pdf}
 \caption{The chronotherapy construct. Part order and lengths are meaningful. The sequence is representative.}
 \label{fig:construct}
 \end{figure}
 
 \section{Limitations}
 
-The model is a design tool, not a validated strain model. The parameters are illustrative, not fitted to a strain. It is deterministic and well mixed, so it says nothing about cell-to-cell variability or phase noise, and it ignores resource competition, growth burden and feedback. The repressilator is simulated from its ODE, but the divider and counter dynamics are schedule models. The count register is assembled from real parts, but its decode/reset wiring is a design. Level thresholds compare the normalized clock trace to a Cello gate $K$, so the clock-to-RPU mapping is a calibration assumption.
+The model is a design tool, not a validated strain model. The parameters are illustrative, not fitted to a strain. It is deterministic and well mixed, so it says nothing about cell-to-cell variability or phase noise, and it ignores resource competition, growth burden and feedback.
 
-State is continuous and deterministic. There is no stochastic switching, plasmid loss, cell division or recombinase DNA state. Analog operations are transfer-function approximations, not exact arithmetic. DNA uses real backbone and core CDS sequences, but the gate and clock cassettes come from a small repressor pool and are not a synthesis-ready orthogonal library. The Boolean search samples a finite space, so a failed search is not a proof that no circuit exists. There is no SBOL or GenBank export and no experimental validation.
+State is continuous and deterministic. There is no stochastic switching, plasmid loss, cell division or recombinase DNA state. DNA uses real backbone and core CDS sequences, but the gate and clock cassettes come from a small repressor pool and are not a synthesis-ready orthogonal library.
 
-Promoter $K$ and $n$ values and expression strengths are design parameters. The compiler does not infer them from DNA or design a promoter for a target $K$. A real build would select characterized parts or tune them in the lab. What is rigorous is the bookkeeping: the ODE, the tag feasibility check, the netlist search and the assembly order. What is illustrative is the parameter values and the construct.
+Promoter $K$ and $n$ values and expression strengths are design parameters. The compiler does not infer them from DNA or design a promoter for a target $K$. A real build would select characterized parts or tune them in the lab.
 
 \clearpage
 \renewcommand{\refname}{References}
