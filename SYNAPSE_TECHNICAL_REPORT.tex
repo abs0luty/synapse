@@ -139,7 +139,7 @@ I stalled for a while. I had a creative crisis and tried the stupid simple appro
 
 Ethylene is a gas. It diffuses out of the leaf, its concentration is hard to set and hard to measure, and the drought response runs through several hormones at once (ABA, ethylene, cytokinin and auxin) with crosstalk at every step. ACC deaminase changes one node in that network, and the readout I cared about, water use, sits several steps away. Soil adds its own variability. Even a perfect promoter would have been a small lever on a messy system, so the plant was the wrong chassis for the question I actually wanted to ask.
 
-Once a circuit has to switch and store states, count time, compare and condition on signals, transcription alone is not enough, so \textbf{synthetic biology eventually needs logic}: gates that combine signals, clocks that keep time and degradation that clears the old state.
+Once a circuit has to switch and store states, count time, compare and condition on signals, transcription alone is not enough, so \textbf{synthetic biology eventually needs logic}.
 
 Synthetic biology is also moving toward computation. AI models now design proteins and predict promoter strength, and the field is starting to treat cells as programmable systems. The missing piece is an abstraction layer that handles the logic with cell mechanisms, so you program the behaviour and not the DNA, the way a programming language hides the machine code. Around then I found Cello, which compiled Boolean logic into DNA and assigned gates from a characterized library \cite{nielsen2016}. Cello stopped at combinational gates. I wanted to extend it: the same compiler should handle time, analog levels and memory, treat degradation and recombinases as first-class parts, and show the DNA it would order. I read the research, experimented a little and laid some groundwork for potential instruments like this. This draft I called SYNAPSE.
 
@@ -391,7 +391,7 @@ The workbench uses both. The counters that have to survive division use DNA regi
 
 \section{Analog logic}
 
-Boolean gates are one use of a promoter. The same operator also responds gradually, and that graded response is the analog layer, built on Hill transfer functions. A Hill function is a smooth switch. The output is low below $K$, high above $K$, and the Hill coefficient $n$ sets how sharp the transition is. The $K$ is the input at which the switch is halfway on. A weighted sum is two promoters driving the same node. A ratio compares two arms. A band-pass multiplies an activation arm by a repression arm. Weighted addition, subtraction, multiplication, division, ratio, gain, band-pass, logarithm, power and exponential are evaluated as a feed-forward graph. A band-pass is the product of an activation and a repression arm:
+Boolean gates are one use of a promoter. The same operator also responds gradually, and that graded response is the analog layer, built on Hill transfer functions. A Hill function is a smooth switch. The output is low below $K$, high above $K$, and the Hill coefficient $n$ sets how sharp the transition is. The $K$ is the input at which the switch is halfway on. A weighted sum is two promoters driving the same node. A ratio compares two arms. Weighted addition, subtraction, multiplication, division, ratio, gain, band-pass, logarithm, power and exponential are evaluated as a feed-forward graph. For a band-pass the first arm is a Hill activation above $K_1$ and the second a Hill repression above $K_2$, so with $K_2>K_1$ the product is high only in the window between them:
 \begin{equation}
 B(x)=\frac{x^n}{K_1^n+x^n}\cdot\frac{K_2^m}{K_2^m+x^m},
 \end{equation}
@@ -453,11 +453,11 @@ the transfer function of an incoherent feed-forward loop \cite{daniel2013,basu20
 
 \section{Clocks}
 
-Analog levels describe a steady state. Time is the other axis, and a clock is a protein oscillator plus a way to read it. The workbench can prescribe a waveform, but the more useful case is to simulate an oscillator and measure the period that comes out. The canonical three-node repressilator is a ring of three repressors, each repressing the next:
+Analog levels describe a steady state. Time is the other axis, and a clock is a protein oscillator plus a way to read it. The workbench can prescribe a waveform, but the more useful case is to simulate an oscillator and measure the period that comes out. The canonical three-node repressilator is a ring of three repressors, each repressing the next. Each protein is made at a constant rate and shut off by the one before it, and it leaves at its own rate $\delta$:
 \begin{equation}
 \frac{dx_i}{dt}=\frac{\alpha}{1+x_{i-1}^{n}}-\delta x_i.
 \end{equation}
-The period is not an input. The simulator integrates the ODE, finds the last two peaks, and returns the interval between them. The period is the time for one full cycle. In words, each repressor is produced until the one before it shuts it off, so the ring never settles and the three levels rise and fall in sequence. The measured period for the default parameters is 150.5 min without a tag.
+The first term is the production rate $\alpha$ divided by a Hill factor, which drops the moment $x_{i-1}$ binds the promoter. The second term is loss. Because each repressor rises until the one before it shuts it off, the ring never settles and the three levels rise and fall in sequence. The period is not an input. The simulator integrates the ODE, finds the last two peaks, and returns the interval between them, which is the time for one full cycle. The measured period for the default parameters is 150.5 min without a tag.
 
 \begin{figure}[t]
 \centering
@@ -527,6 +527,7 @@ A clock can be divided with a binary counter. The first stage toggles on every c
 \makebox[\textwidth][c]{\resizebox{1.08\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm]
   % ---------- block diagram ----------
+  \draw[dashed,warm,thick] (2.65,2.9) -- (1.2,2.9) -- (1.2,6.25) -- (10.9,6.25);
   \node[draw=ink,fill=wash,rounded corners=3pt,minimum width=1.6cm,minimum height=1.0cm,align=center] (clk) at (1.2,5.2) {clock\\repressilator};
   \foreach \i/\x in {0/3.4,1/5.9,2/8.4,3/10.9} {
     \node[draw=accent,fill=accentlight,rounded corners=3pt,minimum width=1.7cm,minimum height=1.2cm,align=center] (b\i) at (\x,5.2) {bit \i\\$\div2$\\attB/attP};
@@ -542,40 +543,39 @@ A clock can be divided with a binary counter. The first stage toggles on every c
   }
   \node[draw=ink,fill=white,rounded corners=3pt,minimum width=9.0cm,minimum height=1.0cm,align=center] (dec) at (7.15,2.9) {decode $n$\\AND of the $q$ bits};
   \draw[->,thick] (dec.east) -- ++(2.0,0) node[right,text=ink] {pulse every $n$ clocks};
-  \draw[dashed,warm,thick] (dec.west) -- (0.15,2.9) -- (0.15,6.5) -- (10.9,6.5);
   \foreach \i/\x in {0/3.4,1/5.9,2/8.4,3/10.9} {
-    \draw[dashed,warm,thick,->] (\x,6.5) -- (\x,5.8);
+    \draw[dashed,warm,thick,->] (\x,6.25) -- (\x,5.8);
   }
-  \node[anchor=west,text=warm] at (0.55,6.78) {reset};
+  \node[anchor=west,text=warm] at (1.6,6.5) {reset};
 
   % ---------- timing ----------
-  \begin{scope}[shift={(2.0,0.6)},x=0.9cm,y=0.55cm]
-    \foreach \x in {0,2,...,12} {
-      \draw[rule,thin] (\x,-5.4) -- (\x,0.9);
-      \node[below,text=muted] at (\x,-5.55) {\x};
-    }
-    \node[left,text=ink] at (-0.1,0.35) {clock};
-    \node[left,text=muted] at (-0.1,-0.65) {$q_0$};
-    \node[left,text=muted] at (-0.1,-1.65) {$q_1$};
-    \node[left,text=muted] at (-0.1,-2.65) {$q_2$};
-    \node[left,text=muted] at (-0.1,-3.65) {$q_3$};
-    \node[left,text=accent] at (-0.1,-4.65) {decode};
-    \draw[accent,thick] (0,0)
-      \foreach \i in {0,...,11} { -- (\i+0.5,0) -- (\i+0.5,0.7) -- (\i+1,0.7) -- (\i+1,0) };
-    \draw[accent,thick] (0,-1)
-      \foreach \a/\b in {1/2,3/4,5/6,7/8,9/10,11/12} { -- (\a,-1) -- (\a,-0.3) -- (\b,-0.3) -- (\b,-1) };
-    \draw[accent,thick] (0,-2)
-      \foreach \a/\b in {2/4,6/8,10/12} { -- (\a,-2) -- (\a,-1.3) -- (\b,-1.3) -- (\b,-2) };
-    \draw[accent,thick] (0,-3) -- (4,-3) -- (4,-2.3) -- (8,-2.3) -- (8,-3) -- (12,-3) -- (12,-2.3);
-    \draw[accent,thick] (0,-4) -- (8,-4) -- (8,-3.3) -- (12,-3.3);
-    \draw[fail,thick] (0,-5) -- (11.6,-5) -- (11.6,-4.3) -- (12,-4.3) -- (12,-5);
-    \draw[rule] (0,-5.4) -- (12,-5.4);
-    \draw[dashed,rule] (12,-5.3) -- (12,0.9);
-    \node[above,text=muted,anchor=south east] at (12,0.9) {reset};
+  \begin{scope}[yshift=-1.55cm]
+  \begin{axis}[
+    width=13.6cm, height=5.3cm,
+    xmin=0, xmax=12.45, ymin=-0.62, ymax=5.88,
+    xtick={0,2,4,6,8,10,12},
+    ytick={0,1,2,3,4,5},
+    yticklabels={decode,$q_3$,$q_2$,$q_1$,$q_0$,clock},
+    tick align=outside,
+    tick label style={font=\sffamily\scriptsize,color=muted},
+    xlabel={clock cycles}, xlabel style={font=\sffamily\scriptsize,color=muted,yshift=1pt},
+    axis lines=left, axis line style={color=rule}, tick style={color=rule},
+    xmajorgrids=true, ymajorgrids=false,
+    grid style={draw=rule,line width=0.3pt},
+    ytick style={draw=none},
+  ]
+  \addplot[fail,line width=1pt]   table[x=x,y=decode,col sep=comma] {divider_traces.csv};
+  \addplot[ink,line width=0.7pt]  table[x=x,y=q3,col sep=comma]     {divider_traces.csv};
+  \addplot[ink,line width=0.7pt]  table[x=x,y=q2,col sep=comma]     {divider_traces.csv};
+  \addplot[ink,line width=0.7pt]  table[x=x,y=q1,col sep=comma]     {divider_traces.csv};
+  \addplot[ink,line width=0.7pt]  table[x=x,y=q0,col sep=comma]     {divider_traces.csv};
+  \addplot[accent,line width=1pt] table[x=x,y=clock,col sep=comma]  {divider_traces.csv};
+  \draw[dashed,warm] (axis cs:11.81,-0.62) -- (axis cs:11.81,5.88);
+  \end{axis}
   \end{scope}
 \end{tikzpicture}%
 }}
-\caption{A clock drives a chain of divide-by-two registers. A decode gate resets the bits at $n$ and emits one pulse. Bottom: 12 clocks counting in binary, decode at 1100.}
+\caption{A clock drives a chain of divide-by-two registers, and a decode gate resets the bits at $n$ and emits one pulse. Bottom: twelve cycles counted in binary, decode at 1100; the edges are soft because each bit comes from a recombination event.}
 \label{fig:divider}
 \end{figure}
 
@@ -595,7 +595,7 @@ Two clocks in one cell are independent only if their protein and promoter famili
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=12.6cm,height=4.2cm,
+  width=15.5cm,height=6.5cm,
   xlabel={time (min)},ylabel={clock (normalized)},
   xmin=0,xmax=300,ymin=0,ymax=108,
   legend style={draw=none,font=\sffamily\scriptsize,at={(0.02,0.98)},anchor=north west},
@@ -612,28 +612,7 @@ Two clocks in one cell are independent only if their protein and promoter famili
 \addlegendentry{LAA-LAA (35.5 min)}
 \end{axis}
 \end{tikzpicture}
-
-\vspace{0.5em}
-\begin{tikzpicture}
-\begin{axis}[
-  width=12.6cm,height=3.9cm,
-  xlabel={time (min)},ylabel={normalized},
-  xmin=0,xmax=900,ymin=-0.05,ymax=1.28,
-  legend style={draw=none,font=\sffamily\scriptsize,at={(0.02,0.98)},anchor=north west},
-  legend cell align=left,
-  tick label style={font=\sffamily\scriptsize,color=muted},
-  label style={font=\sffamily\scriptsize,color=muted},
-  axis lines=left,
-]
-\addplot[fail,thick] table[col sep=comma,x=t,y=laa] {coincidence_traces.csv};
-\addlegendentry{LAA-LAA clock}
-\addplot[warm,thick] table[col sep=comma,x=t,y=ssrA] {coincidence_traces.csv};
-\addlegendentry{ssrA-LAA clock}
-\addplot[ink,thick,const plot] table[col sep=comma,x=t,y expr={1.15*\thisrow{coin}}] {coincidence_traces.csv};
-\addlegendentry{coincidence (top lane)}
-\end{axis}
-\end{tikzpicture}
-\caption{Top: the same repressilator with three degrons, periods 150.5, 103.5 and 35.5 min. Bottom: the coincidence of the 35.5 and 103.5 min clocks.}
+\caption{The same repressilator with three degrons. The tag sets the period: 150.5, 103.5 and 35.5 min.}
 \label{fig:degrons}
 \end{figure}
 
@@ -687,19 +666,20 @@ A level condition uses \texttt{above(clock,K)} with the clock normalized to the 
 \label{fig:phase}
 \end{figure}
 
-Two inputs can be compared by one promoter with an activation arm for $a$ and a repression arm for $b$:
+Two inputs can be compared by one promoter with an activation arm for $a$ and a repression arm for $b$. The first factor rises with $a$, the second falls as $b$ rises, so the output is high only when $a$ is high and $b$ is low:
 \begin{equation}
 y=\frac{a^n}{K_a^n+a^n}\cdot\frac{K_b^m}{K_b^m+b^m}.
 \end{equation}
-The activation arm exceeds the repression arm when $a/K_a>b/K_b$, so the ratio of the two promoter constants sets the comparison threshold. In a repressor-only library the activation arm is a derepression: $a$ represses an intermediate $R$, and $R$ and $b$ both repress the output promoter, so the output is high only when $a$ is high and $b$ is low. This is the same Hill arithmetic as subtraction and ratio. The comparator is the sign of the difference.
+The activation arm exceeds the repression arm when $a/K_a>b/K_b$, so the ratio of the two promoter constants sets the comparison threshold. In a repressor-only library the activation arm is a derepression: $a$ represses an intermediate $R$, and $R$ and $b$ both repress the output promoter, which recovers the same condition without an activator. This is the same Hill arithmetic as subtraction and ratio. The comparator is the sign of the difference.
 
 
 
+\needspace{10\baselineskip}
 \section{The physical model}\label{sec:model}
 
 The logic layer compiles a truth table. The temporal layer compiles a waveform, and that needs a model of how protein is made and removed. The model has two layers: transcription sets the production rate, and ssrA/ClpXP sets the lifetime. In words, the model is a bookkeeping rule. Production adds protein, and dilution and degradation remove it. The ClpXP pool is a shared cleanup crew, so tagged proteins compete for a limited capacity. The pincer window is a Goldilocks zone: the tag must be strong enough to remove the protein, but not so strong that the promoter cannot keep up.
 
-For each signal $i$, the protein balance is
+For each signal $i$ the protein balance is production minus removal:
 \begin{equation}
 \frac{dP_i}{dt}=k_{\mathrm{prod}}u_i-\delta P_i-v_i,
 \end{equation}
@@ -707,30 +687,30 @@ where $u_i\in[u_{\mathrm{basal}},u_{\max}]$ is the promoter output, $\delta=\ln 
 \begin{equation}
 v_i=\frac{V_{\max,i}P_i}{K_{m,i}\left(1+\sum_{j\ne i}P_j/K_{m,j}\right)+P_i+B}.
 \end{equation}
-The term $B$ is a lumped background load in $K_m$ units, not a concentration. The tagged-protein capacity is
+The numerator is the substrate available to the protease, and the denominator is the queue in front of it: this protein $P_i$, the other tagged proteins weighted by their own $K_m$, and $B$, a lumped background load in $K_m$ units, not a concentration. Each ratio $v_i/V_{\max,i}$ is the share of the protease pool that protein $i$ occupies, so the shares cannot exceed one:
 \begin{equation}
 \sum_i \frac{v_i}{V_{\max,i}}\le 1.
 \end{equation}
 
-The regulatory layer is a Hill transfer function. A derived node is driven by its regulators:
+The regulatory layer is a Hill transfer function. A derived node is driven by its regulators, each activator contributing a Hill activation and each repressor a Hill repression:
 \begin{equation}
 d_i=b_i+g_i\prod_{j\in\mathrm{Act}(i)}\frac{P_j}{K_{ij}+P_j}\prod_{j\in\mathrm{Rep}(i)}\frac{1}{1+(P_j/K_{ij})^{n_{ij}}},
 \qquad P_i=A_i d_i.
 \end{equation}
-The promoter is TetR-repressed and aTc-induced:
+Here $b_i$ is the basal drive, $g_i$ scales the regulated part, and $A_i$ converts the dimensionless drive into protein. The promoter is TetR-repressed and aTc-induced, so its output climbs from the leak $u_{\mathrm{basal}}$ to $u_{\max}$ with half-saturation at $K_a$:
 \begin{equation}
 u(a)=u_{\mathrm{basal}}+(u_{\max}-u_{\mathrm{basal}})\frac{a^n}{K_a^n+a^n}.
 \end{equation}
 
-For a target $P_i^*(t)$, invert the balance:
+For a target $P_i^*(t)$, invert the balance. Solve for the promoter output that would hold the target at that instant:
 \begin{equation}
 u_i^*(t)=\frac{\dot{P}_i^*+\delta P_i^*+v_i(P^*)}{k_{\mathrm{prod}}}.
 \end{equation}
-A negative $u^*$ means the target falls faster than the tag can remove protein. A $u^*$ above $u_{\max}$ means the ON state costs more than the promoter can deliver. The first failure belongs to a weak tag, the second to a strong one. A node is feasible only if
+A negative $u^*$ means the target falls faster than the tag can remove protein. A $u^*$ above $u_{\max}$ means the ON state costs more than the promoter can deliver. The first failure belongs to a weak tag, the second to a strong one. A node is feasible only if the tag has enough capacity, the promoter can deliver the required output, and the inducer stays under its ceiling:
 \begin{equation}
 V_{\max,i}\ge V_{\max,i}^{\mathrm{req}},\qquad u_i^*(t)\le u_{\max},\qquad a_i^*(t)\le a_{\mathrm{Tc,max}}
 \end{equation}
-at every time point. The second condition ties the tag to the promoter. They compete for the same headroom.
+at every time point. The first condition is the protease capacity the target demands. The second ties the tag to the promoter: they compete for the same headroom.
 
 \begin{table}[t]
 \centering
