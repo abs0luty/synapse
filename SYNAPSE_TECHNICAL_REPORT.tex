@@ -135,7 +135,7 @@
 
 For my biology project I wanted to make plants grow in drought, as a complement to the Hydrosome iGEM project. The plan was to switch off ACC deaminase in a soil bacterium as the soil dried. A 2025 study found that deleting this enzyme makes the plant close its stomata and save water \cite{hecht2025}. The circuit was a TetR-repressed promoter and an ssrA tag. I wanted the enzyme gone as soon as the soil dried. Suppressing transcription only stops new protein. Whatever is already in the cell stays there, and when the soil dries the bacteria stop growing, dilution stops, and the enzyme is still around when the plant needs it gone.
 
-The fix was a second layer. The ssrA tag marks a protein for destruction. ClpX unfolds it and feeds it into ClpP. Transcription sets the rise, degradation sets the fall. That solved the lifetime problem. The plant still had problems the tag could not fix.
+I stalled for a while. I had a creative crisis and tried the stupid simple approach of controlling protein quantity by attaching degradation tags. It fixed the lifetime problem but not the plant, and eventually I stopped patching it.
 
 Ethylene is a gas. It diffuses out of the leaf, its concentration is hard to set and hard to measure, and the drought response runs through several hormones at once (ABA, ethylene, cytokinin and auxin) with crosstalk at every step. ACC deaminase changes one node in that network, and the readout I cared about, water use, sits several steps away. Soil adds its own variability. Even a perfect promoter would have been a small lever on a messy system, so the plant was the wrong chassis for the question I actually wanted to ask.
 
