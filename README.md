@@ -177,15 +177,6 @@ GC values are genome-level values. Doubling times are typical laboratory plannin
 
 ---
 
-## Verification
-
-```bash
-python3 -c "import sys; sys.path.insert(0, 'webapp/public'); import synapse; print(len(synapse.TF_NAMES))"
-cd webapp && npm run build
-```
-
-The example programs are deterministic. Boolean searches use fixed seeds; DNA generation is seeded by part name. The workbench has no stochastic simulation.
-
 ## Limitations
 
 1. The model is not calibrated to a strain.
