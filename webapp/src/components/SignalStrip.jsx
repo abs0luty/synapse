@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 const COLORS = ["#a86417", "#1d4e89", "#0b6b5f", "#6d4c9a", "#a33b4e"];
 
-export default function SignalStrip({ sim, output, height = 116, omitKeys = [] }) {
+export default function SignalStrip({ sim, output, height = 116, omitKeys = [], resetTimes = [] }) {
   const keys = useMemo(
     () => Object.keys(sim?.series || {}).filter((key) => !omitKeys.includes(key)),
     [sim, omitKeys],
@@ -34,6 +34,30 @@ export default function SignalStrip({ sim, output, height = 116, omitKeys = [] }
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Live signal preview">
         <line x1={pad} y1={height - pad} x2={width - pad} y2={height - pad} stroke="#e7ecec" />
         <line x1={pad} y1={pad} x2={pad} y2={height - pad} stroke="#e7ecec" />
+        {resetTimes
+          .filter((time) => time >= 0 && time <= duration)
+          .map((time) => (
+            <g key={`reset-${time}`}>
+              <line
+                x1={x(time)}
+                y1={pad}
+                x2={x(time)}
+                y2={height - pad}
+                stroke="#a33b4e"
+                strokeDasharray="3 3"
+                opacity="0.6"
+              />
+              <text
+                x={x(time) + 3}
+                y={pad + 8}
+                fontFamily="IBM Plex Mono"
+                fontSize="7"
+                fill="#a33b4e"
+              >
+                reset
+              </text>
+            </g>
+          ))}
         {keys.map((key, index) => {
           const series = sim.series[key];
           if (!series?.length) return null;

@@ -134,7 +134,7 @@ print(result.summary())
     id: "winter_season_counter",
     label: "Tunable season counter · inducer reset",
     note:
-      "One ssrA-LAA repressilator (~104 min) is divided by 14 into a 1.0-day clock, then by 32 into a ~32-day month. A 4-month seasonal clock keeps winter high for 3 months. Inject inducer resets the day and month registers to 0 and sets the winter register to the start of its high phase, so the circuit thinks it is winter immediately and winter lasts a full 3 months. The run spans 5 years (1825 days) with 2-day steps; the construct carries the real repressilator and counter stages (~44 kb).",
+      "One ssrA-LAA repressilator (~104 min) is divided by 14 into a 1.0-day clock, then by 32 into a ~32-day month. A 4-month seasonal clock keeps winter high for 3 months. A first induction is scheduled for day 800 in the program: it restarts the day and month registers and jumps the season clock to the start of winter. The workbench \"Inject inducer\" button adds more induction events at the current simulation time, so winter can be restarted again during playback. The run spans 5 years (1825 days) with 2-day steps; the construct carries the real repressilator and counter stages (~44 kb).",
     mode: "temporal",
     group: "Clock programs",
     code: `${IMPORT}
@@ -147,15 +147,18 @@ PARAMS = Build()
 # 1. Base clock, in days.
 base = to_days(repressilator_clock("base", alpha=100, n=3, degradation="ssrA-LAA", duration=800, dt=1.0))
 
-# 2. Day and month registers.
+# 2. Day and month registers. The first induction is scheduled for day
+#    800: it restarts both registers and jumps the season clock to the
+#    start of winter. The workbench "Inject inducer" button adds more
+#    induction events at the current simulation time.
 day = divide_clock(base, 14, "winter_day")
+day = reset_clock(day, at=800, name="winter_day")
 month = recombinase_counter_clock(day, "winter_month", stages=5)
+month = reset_clock(month, at=800, name="winter_month")
 
-# 3. Seasonal clock, high for three months, plus a reset input.
-#    The workbench "Inject inducer" button adds a reset event at the
-#    current simulation time, so the calendar can be restarted live.
+# 3. Seasonal clock, high for three months.
 season = divide_clock(month, 4, "season", phase=0.25, hold=3)
-winter = reset_clock(season, 0, "winter")
+winter = retune_clock(season, at=800, phase=0.25, name="winter")
 
 # 4. Report only while the season register is high.
 Y = when(above(winter, 0.5), name="winter", tau=2.0)

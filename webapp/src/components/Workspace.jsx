@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import EditorPanel from "./EditorPanel";
 import RunControls from "./RunControls";
@@ -7,6 +7,7 @@ import DesignView from "./DesignView";
 import SimulationView from "./SimulationView";
 import ConstructView from "./ConstructView";
 import LibraryView from "./LibraryView";
+import { tuneTemporalSimulation } from "../lib/temporal";
 
 const RESULT_TABS = {
   boolean: [
@@ -62,10 +63,18 @@ export default function Workspace({
     entries.map((example) => ({ value: example.id, label: example.label, group })),
   );
   const [stateSpec, setStateSpec] = useState(result?.state_spec ?? null);
-  const [liveMetrics, setLiveMetrics] = useState(null);
+  const [temporalOverrides, setTemporalOverrides] = useState({});
   const [codeWidth, setCodeWidth] = useState(46);
   const splitRef = useRef(null);
-  useEffect(() => setLiveMetrics(null), [result]);
+  useEffect(() => {
+    setTemporalOverrides({});
+  }, [result]);
+  const tunedTemporal = useMemo(
+    () => (result?.mode === "temporal" ? tuneTemporalSimulation(result, temporalOverrides) : null),
+    [result, temporalOverrides],
+  );
+  const hasTuning = Object.keys(temporalOverrides).length > 0;
+  const liveMetrics = hasTuning ? tunedTemporal?.metrics ?? null : null;
 
   function beginResize(event) {
     event.preventDefault();
@@ -182,7 +191,9 @@ export default function Workspace({
                   onStateSpec={setStateSpec}
                   selectedNode={selectedNode}
                   onSelectedNode={onSelectedNode}
-                  onLiveMetrics={setLiveMetrics}
+                  temporalOverrides={temporalOverrides}
+                  onTemporalOverrides={setTemporalOverrides}
+                  tunedTemporal={tunedTemporal}
                 />
               ) : null}
               {effectiveTab === "simulation" ? <SimulationView result={result} /> : null}

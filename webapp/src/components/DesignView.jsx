@@ -4,7 +4,7 @@ import SignalStrip from "./SignalStrip";
 import { simulateState, stateMetrics } from "../lib/state";
 import { evaluateAnalog } from "../lib/analog";
 import { LIBRARY } from "../lib/library";
-import { clockPhase, tuneTemporalSimulation } from "../lib/temporal";
+import { clockPhase } from "../lib/temporal";
 
 const ARITHMETIC = new Set(["add", "sub", "mul", "div", "ratio", "gain"]);
 const LIB_BY_ID = Object.fromEntries(LIBRARY.map((entry) => [entry.id, entry]));
@@ -522,7 +522,16 @@ function truthRows(result) {
   return rows;
 }
 
-export default function DesignView({ result, stateSpec, onStateSpec, selectedNode, onSelectedNode, onLiveMetrics }) {
+export default function DesignView({
+  result,
+  stateSpec,
+  onStateSpec,
+  selectedNode,
+  onSelectedNode,
+  temporalOverrides = {},
+  onTemporalOverrides,
+  tunedTemporal = null,
+}) {
   const analog = result.mode === "analog";
   const temporal = result.mode === "temporal";
   const state = result.mode === "state";
@@ -588,7 +597,9 @@ export default function DesignView({ result, stateSpec, onStateSpec, selectedNod
         graph={graph}
         selectedNode={selectedNode}
         onSelectedNode={onSelectedNode}
-        onLiveMetrics={onLiveMetrics}
+        overrides={temporalOverrides}
+        onOverrides={onTemporalOverrides}
+        tuned={tunedTemporal}
       />
     );
   }
@@ -1285,20 +1296,22 @@ function TemporalClockEditor({ editor, clock, override, unit, currentTime, onCha
   );
 }
 
-function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiveMetrics }) {
+function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, overrides, onOverrides, tuned }) {
   const [playing, setPlaying] = useState(true);
   const [playhead, setPlayhead] = useState(0);
   const [nodeEditor, setNodeEditor] = useState(null);
-  const [overrides, setOverrides] = useState({});
   const graphRef = useRef(null);
-  const tuned = useMemo(() => tuneTemporalSimulation(result, overrides), [result, overrides]);
   const hasTuning = Object.keys(overrides).length > 0;
   const sim = hasTuning ? tuned.sim : result.simulation;
   const clocks = hasTuning ? tuned.clocks : result.clocks;
-  useEffect(() => {
-    onLiveMetrics?.(hasTuning ? tuned.metrics : null);
-  }, [hasTuning, tuned, onLiveMetrics]);
-  useEffect(() => () => onLiveMetrics?.(null), [onLiveMetrics]);
+  const resetTimes = useMemo(() => {
+    const times = [];
+    for (const clock of clocks) {
+      if (clock.reset !== null && clock.reset !== undefined) times.push(clock.reset);
+      for (const event of clock.resets || []) times.push(event.time);
+    }
+    return [...new Set(times.map((time) => Math.round(time)))].sort((a, b) => a - b);
+  }, [clocks]);
   const playStep = Math.max(4, Math.ceil(sim.time.length / 150));
   useEffect(() => {
     if (!playing || !sim) return undefined;
@@ -1308,16 +1321,40 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
     return () => window.clearInterval(id);
   }, [playing, sim, playStep]);
   useEffect(() => {
-    setOverrides({});
     setNodeEditor(null);
   }, [result]);
   const index = playhead % sim.time.length;
-  const resettableClock = clocks.find((clock) => clock.reset !== null && clock.reset !== undefined);
+  const clockByName = useMemo(
+    () => Object.fromEntries(clocks.map((clock) => [clock.name, clock])),
+    [clocks],
+  );
+  const resettableClock = useMemo(() => {
+    const depth = (clock) => {
+      let steps = 0;
+      let current = clock;
+      while (current.parent && clockByName[current.parent]) {
+        steps += 1;
+        current = clockByName[current.parent];
+      }
+      return steps;
+    };
+    return clocks
+      .filter((clock) => clock.reset !== null && clock.reset !== undefined)
+      .reduce(
+        (deepest, clock) => (!deepest || depth(clock) > depth(deepest) ? clock : deepest),
+        null,
+      );
+  }, [clocks, clockByName]);
   const nodeDetails = useMemo(() => temporalNodeDetails(graph, result), [graph, result]);
+  const liveResetTimes = resettableClock
+    ? (overrides[resettableClock.name]?.resets || [])
+        .map((event) => Math.round(event.time))
+        .sort((a, b) => a - b)
+    : [];
 
   function injectInducer() {
     if (!resettableClock) return;
-    const byName = Object.fromEntries(clocks.map((clock) => [clock.name, clock]));
+    const byName = clockByName;
     const names = new Set();
     let clock = resettableClock;
     while (clock) {
@@ -1328,14 +1365,13 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
     const highIndex = trace.findIndex((value) => value > 50);
     const winterPhase = highIndex >= 0 ? highIndex / trace.length : 0;
     const time = sim.time[index];
-    setOverrides((current) => {
+    onOverrides((current) => {
       const next = { ...current };
       for (const name of names) {
         const current = next[name] || {};
         const retune = name === resettableClock.name ? winterPhase : 0;
         next[name] = {
           ...current,
-          reset: time,
           retune,
           resets: [...(current.resets || []), { time, retune }],
         };
@@ -1415,6 +1451,11 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
               Inject inducer
             </button>
           ) : null}
+          {liveResetTimes.length ? (
+            <span className="live-resets">
+              live resets: {liveResetTimes.join(", ")} {result.unit}
+            </span>
+          ) : null}
           <button type="button" className="text-button" onClick={() => setPlaying((value) => !value)}>
             {playing ? "Pause" : "Play"}
           </button>
@@ -1445,14 +1486,14 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
             onInject={injectInducer}
             onChange={(patch) => {
               const name = nodeEditor.node.label;
-              setOverrides((current) => ({
+              onOverrides((current) => ({
                 ...current,
                 [name]: { ...(current[name] || {}), ...patch },
               }));
             }}
             onReset={() => {
               const name = nodeEditor.node.label;
-              setOverrides((current) => {
+              onOverrides((current) => {
                 const next = { ...current };
                 delete next[name];
                 return next;
@@ -1465,6 +1506,7 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
       <SignalStrip
         sim={sim}
         output={result.output}
+        resetTimes={resetTimes}
         omitKeys={clocks
           .filter((clock) => clock.period < result.duration / 20)
           .map((clock) => `clock:${clock.name}`)}

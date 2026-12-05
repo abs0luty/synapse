@@ -1,12 +1,13 @@
 function resetEvent(clock, t) {
-  const events = Array.isArray(clock.resets)
-    ? clock.resets.filter((event) => event.time <= t)
-    : [];
-  if (events.length) return events[events.length - 1];
-  if (clock.reset !== null && clock.reset !== undefined && t >= clock.reset) {
-    return { time: clock.reset, retune: clock.retune };
+  const events = Array.isArray(clock.resets) ? [...clock.resets] : [];
+  if (clock.reset !== null && clock.reset !== undefined) {
+    events.push({ time: clock.reset, retune: clock.retune });
   }
-  return null;
+  let latest = null;
+  for (const event of events) {
+    if (event.time <= t && (!latest || event.time >= latest.time)) latest = event;
+  }
+  return latest;
 }
 
 export function clockPhase(clock, t) {

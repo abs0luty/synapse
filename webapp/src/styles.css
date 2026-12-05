@@ -1624,6 +1624,12 @@ code,
   font-size: 0.6rem;
   white-space: nowrap;
 }
+.live-resets {
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  white-space: nowrap;
+}
 @keyframes live-pulse {
   0%, 100% { opacity: 0.35; }
   50% { opacity: 1; }
