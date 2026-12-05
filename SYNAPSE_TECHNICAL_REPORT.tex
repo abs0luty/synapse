@@ -295,7 +295,7 @@ A compiler cannot invent orthogonal parts. It can only use parts someone has cha
 
 A circuit that counts days or remembers a dose has to store a bit. The workbench uses two kinds of 1-bit register, and they trade stability against speed.
 
-A cold register stores the bit in DNA. A recombinase inverts the segment between two attachment sites, and the orientation is the state. The segment carries a terminator, the T in the drawing: in one orientation it blocks the transcript from the promoter, in the other it lets it through. Because the sites are inverted, the reaction flips the segment rather than deleting it. The drawing uses a toy base sequence: attB is CAGT$\cdot$AT$\cdot$GGTA and the inverted attP is CTAG$\cdot$AT$\cdot$CACG. The integrase cuts at the shared core $O$ and swaps the arms next to the terminator, $B'$ and $P'$, so attB/attP become attL/attR and $T\!\rightarrow$ becomes $T\!\leftarrow$. The integrase alone writes. The same integrase with an excisionase, a recombination directionality factor, runs the swap back. The cassettes are schematic: Yang et al. drive the integrase from $P_{Bad}$ and build only the write array \cite{yang2014}; the reset branch follows Bonnet et al. \cite{bonnet2012}. The state survives dilution and division because it is part of the chromosome. Writing is slow, since the cell has to express the recombinase first.
+A cold register stores the bit in DNA. A recombinase inverts the segment between two attachment sites, and the orientation is the state. The segment carries a terminator, the T in the drawing: in one orientation it blocks the transcript from the promoter, in the other it lets it through. Because the sites are inverted, the reaction flips the segment rather than deleting it. The drawing uses a toy base sequence: attB is CAGT$\cdot$AT$\cdot$GGTA and the inverted attP is CTAG$\cdot$AT$\cdot$CACG. The integrase cuts at the shared core $O$ and swaps the arms next to the terminator, $B'$ and $P'$, so attB/attP become attL/attR and $T\!\rightarrow$ becomes $T\!\leftarrow$. The integrase alone writes. The same integrase with an excisionase, a recombination directionality factor, runs the swap back. The cassettes are schematic: Yang et al. drive the integrase from $P_{Bad}$ and build only the write array \cite{yang2014}. The reset branch follows Bonnet et al. \cite{bonnet2012}. The state survives dilution and division because it is part of the chromosome. Writing is slow, since the cell has to express the recombinase first.
 
 A hot register stores the bit in protein. The toggle memory is the canonical version: two repressors shut each other off, so the loop has two stable states. A transient input flips it from one state to the other, and the proteins hold the state as long as the cell transcribes them. It writes fast and can be read at any time, but it costs energy, it can flip on noise, and it is lost if the loop is broken.
 
@@ -589,7 +589,7 @@ A clock can be divided with a binary counter. The first stage toggles on every c
   \end{scope}
 \end{tikzpicture}%
 }}
-\caption{A clock drives a chain of divide-by-two registers, and a decode gate resets the bits at $n$ and emits one pulse. Bottom: twelve cycles counted in binary, decode at 1100; the edges are soft because each bit comes from a recombination event.}
+\caption{A clock drives a chain of divide-by-two registers, and a decode gate resets the bits at $n$ and emits one pulse. Bottom: twelve cycles counted in binary, decode at 1100. The edges are soft because each bit comes from a recombination event.}
 \label{fig:divider}
 \end{figure}
 
@@ -688,6 +688,74 @@ The activation arm exceeds the repression arm when $a/K_a>b/K_b$, so the ratio o
 
 
 \needspace{10\baselineskip}
+\section{Inputs and sensors}
+
+A temporal program needs signals the cell can read: an inducer added in the lab, a metabolite, a change in temperature, oxygen or pH, or light. In the workbench any of these is an external signal with a value over time. The compiler treats it as a number, and the promoter treats it as a threshold. Where the signal comes from does not change the logic. Figure~\ref{fig:inputs} groups the inputs the model can read.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.92\textwidth}{!}{%
+\begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm]
+  \node[anchor=west,text=warm,font=\sffamily\bfseries\scriptsize] at (0.3,7.2) {LAB INDUCERS};
+  \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0.3,4.7) {ENVIRONMENT};
+  \node[anchor=west,text=ink,font=\sffamily\bfseries\scriptsize] at (0.3,2.3) {CLOCKS};
+
+  \node[anchor=west,text=warm] at (0.4,6.55) {aTc};
+  \draw[->,warm,thick] (2.35,6.55)--(2.7,6.55);
+  \node[anchor=west,text=ink] at (2.8,6.55) {TetR $\cdot$ $P_{tet}$};
+  \node[anchor=west,text=warm] at (0.4,5.95) {IPTG};
+  \draw[->,warm,thick] (2.35,5.95)--(2.7,5.95);
+  \node[anchor=west,text=ink] at (2.8,5.95) {LacI $\cdot$ $P_{lac}$};
+  \node[anchor=west,text=warm] at (0.4,5.35) {arabinose};
+  \draw[->,warm,thick] (2.35,5.35)--(2.7,5.35);
+  \node[anchor=west,text=ink] at (2.8,5.35) {AraC $\cdot$ $P_{BAD}$};
+
+  \node[anchor=west,text=accent] at (0.4,4.15) {temperature};
+  \draw[->,accent,thick] (2.35,4.15)--(2.7,4.15);
+  \node[anchor=west,text=ink] at (2.8,4.15) {heat / cold shock};
+  \node[anchor=west,text=accent] at (0.4,3.55) {oxygen};
+  \draw[->,accent,thick] (2.35,3.55)--(2.7,3.55);
+  \node[anchor=west,text=ink] at (2.8,3.55) {FNR};
+  \node[anchor=west,text=accent] at (0.4,2.95) {light};
+  \draw[->,accent,thick] (2.35,2.95)--(2.7,2.95);
+  \node[anchor=west,text=ink] at (2.8,2.95) {optogenetic};
+
+  \node[anchor=west,text=ink] at (0.4,1.75) {repressilator};
+  \draw[->,thick] (2.35,1.75)--(2.7,1.75);
+  \node[anchor=west,text=ink] at (2.8,1.75) {period / phase};
+  \node[anchor=west,text=ink] at (0.4,1.15) {counter};
+  \draw[->,thick] (2.35,1.15)--(2.7,1.15);
+  \node[anchor=west,text=ink] at (2.8,1.15) {divided clock};
+
+  \draw[rule,line width=1.1pt] (6.35,1.05)--(6.35,6.65);
+  \draw[->,rule] (5.9,6.55)--(6.3,6.55);
+  \draw[->,rule] (5.9,5.95)--(6.3,5.95);
+  \draw[->,rule] (5.9,5.35)--(6.3,5.35);
+  \draw[->,rule] (5.9,4.15)--(6.3,4.15);
+  \draw[->,rule] (5.9,3.55)--(6.3,3.55);
+  \draw[->,rule] (5.9,2.95)--(6.3,2.95);
+  \draw[->,rule] (5.9,1.75)--(6.3,1.75);
+  \draw[->,rule] (5.9,1.15)--(6.3,1.15);
+  \draw[->,thick] (6.35,3.85)--(7.15,3.85);
+
+  \node[draw=ink,fill=wash,minimum width=3.7cm,minimum height=1.6cm,rounded corners=4pt] at (9.0,3.85) {};
+  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (7.3,4.4) {conditions};
+  \node[anchor=west,text=muted,font=\tiny] at (7.3,4.0) {above(K) \, below(K)};
+  \node[anchor=west,text=muted,font=\tiny] at (7.3,3.6) {during(s,e) \, after(t)};
+
+  \draw[->,thick] (10.85,3.85)--(11.5,3.85);
+  \node[draw=accent,fill=accentlight,minimum width=3.0cm,minimum height=1.2cm,rounded corners=4pt] at (12.95,3.85) {};
+  \node[text=ink,font=\sffamily\bfseries\tiny] at (12.95,3.85) {the rest of the circuit};
+\end{tikzpicture}%
+}
+\caption{Inputs the workbench can model. Inducers, environmental signals and clocks feed the same conditions. The model does not simulate the sensor chemistry.}
+\label{fig:inputs}
+\end{figure}
+
+The best-characterised inputs are the lab inducers already in the library: aTc through TetR, IPTG through LacI, and arabinose through AraC. A user can add them as a step, a pulse or a ramp, as in the treatment input of the chronotherapy example. The promoter response is a Hill curve with a half-saturation $K$ and a coefficient $n$. The workbench uses $K$ as a design threshold. In a real strain it has to be measured for the promoter and for the inducer range the experiment can reach.
+
+Environmental signals are harder to use. A temperature shift can be read by heat-shock or cold-shock promoters, oxygen by FNR-dependent promoters, and light by optogenetic systems. pH, metabolites and quorum signals have their own sensor proteins. Each of these couples the signal to the promoter through a regulatory cascade, so the response is slower and narrower than with an inducer, and the same signal often changes growth, dilution and degradation at the same time. The workbench can put any of these signals into a condition: above a threshold, inside a window, or held for a time. What it cannot do is predict the sensor. The parameters have to come from measurements, and the model does not simulate the sensor chemistry, the transport of the inducer, or the cell's response to stress. That is enough to check whether the logic and the timing are plausible. It is not enough to promise that the promoter will behave as drawn.
+
 \section{The physical model}\label{sec:model}
 
 The logic layer compiles a truth table. The temporal layer compiles a waveform, and that needs a model of how protein is made and removed. The model has two layers: transcription sets the production rate, and ssrA/ClpXP sets the lifetime. In words, the model is a bookkeeping rule. Production adds protein, and dilution and degradation remove it. The ClpXP pool is a shared cleanup crew, so tagged proteins compete for a limited capacity.
@@ -700,14 +768,14 @@ where $u_i\in[u_{\mathrm{basal}},u_{\max}]$ is the promoter output, $\delta=\ln 
 \begin{equation}
 v_i=\frac{V_{\max,i}P_i}{K_{m,i}\left(1+\sum_{j\ne i}P_j/K_{m,j}\right)+P_i+B}.
 \end{equation}
-The numerator is the substrate and the denominator is the queue: this protein, its competitors, and a background load $B$ in $K_m$ units. When the pool is free the rate is first order in $P_i$; when it is saturated it caps at $V_{\max,i}$. Each protein's share of the pool is $v_i/V_{\max,i}$, and the shares cannot sum past one.
+The numerator is the substrate and the denominator is the queue: this protein, its competitors, and a background load $B$ in $K_m$ units. When the pool is free the rate is first order in $P_i$. When it is saturated it caps at $V_{\max,i}$. Each protein's share of the pool is $v_i/V_{\max,i}$, and the shares cannot sum past one.
 
 The regulatory layer is a Hill transfer function. Read $d_i$ as one dial that says how strongly the promoter of gene $i$ is switched on. The dial starts at the leak $b_i$. Each activator adds a factor between zero and one: near zero when the activator is absent, near one when it is plentiful. Each repressor adds a factor that does the opposite. The factors multiply, so the dial only opens when every activator is present and every repressor is absent, which is an AND:
 \begin{equation}
 d_i=b_i+g_i\prod_{j\in\mathrm{Act}(i)}\frac{P_j}{K_{ij}+P_j}\prod_{j\in\mathrm{Rep}(i)}\frac{1}{1+(P_j/K_{ij})^{n_{ij}}},
 \qquad P_i=A_i d_i.
 \end{equation}
-For an activator, $P_j/(K_{ij}+P_j)$ is the fraction of its binding sites that are occupied; for a repressor, the second factor is the fraction that are still free. In both cases $K_{ij}$ is the regulator level that gives the halfway point and $n_{ij}$ sets how sharp the step is. $g_i$ sets how far the dial can move above the leak, and $A_i$ converts the dial reading into a protein concentration, so $d_i$ is dimensionless and $P_i$ has units. Take a gene switched on by AraC and off by TetR: its dial is $b+g\cdot(\text{AraC factor})\cdot(\text{TetR factor})$. With neither present it sits at the leak; adding AraC pushes the first factor toward one, adding TetR pushes the second toward zero, and the gene only turns on when AraC is there and TetR is not. The promoter is TetR-repressed and aTc-induced, a Hill function that rises from the leak $u_{\mathrm{basal}}$ to $u_{\max}$ with half-saturation $K_a$.
+For an activator, $P_j/(K_{ij}+P_j)$ is the fraction of its binding sites that are occupied. For a repressor, the second factor is the fraction that are still free. In both cases $K_{ij}$ is the regulator level that gives the halfway point and $n_{ij}$ sets how sharp the step is. $g_i$ sets how far the dial can move above the leak, and $A_i$ converts the dial reading into a protein concentration, so $d_i$ is dimensionless and $P_i$ has units. Take a gene switched on by AraC and off by TetR: its dial is $b+g\cdot(\text{AraC factor})\cdot(\text{TetR factor})$. With neither present it sits at the leak. Adding AraC pushes the first factor toward one, adding TetR pushes the second toward zero, and the gene only turns on when AraC is there and TetR is not. The promoter is TetR-repressed and aTc-induced, a Hill function that rises from the leak $u_{\mathrm{basal}}$ to $u_{\max}$ with half-saturation $K_a$.
 
 For a target $P_i^*(t)$, solve the balance for the promoter output:
 \begin{equation}
@@ -832,13 +900,30 @@ One detail in that pipeline is the counter. The day register is four stages and 
 
 Every design assembles into a backbone followed by cassettes. A cassette is promoter, RBS, CDS and terminator. The DNA layer uses real sequences where the library has them: pUC19 and pBR322 backbones, J23100/J23119 promoters, B0034 RBS and B0015 terminator, codon-optimized LacI, TetR, cI, AraC, LuxR, sfGFP, mCherry, mScarlet, mTurquoise2 and NanoLuc, the Cello Eco1C1G1T1 gate cassettes, and 11 recombinase stages with real attB/attP and integrases. Many other examples, including toggle memory, a 4-bit adder and a metabolite safety window, are in the workbench at \href{https://abs0luty.github.io/synapse/}{\texttt{abs0luty.github.io/synapse}}.
 
+Complex circuits can get large. The workbench can compile constructs up to about 100 kb, more than a routine high-copy plasmid comfortably carries. A construct at that size may need a cosmid or a bacterial artificial chromosome (BAC), and the vector becomes part of the design. The workbench assembles and reports the sequence and parts. It does not choose a large-capacity vector or check that the construct is stable in one.
+
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{assets/chronotherapy_plasmid_ui.png}
-\caption{The chronotherapy construct in the workbench. The map shows the backbone and cassettes; the panel lists the parts in this construct. The sequence is representative, not a validated build.}
+\caption{The chronotherapy construct in the workbench. The map shows the backbone and cassettes. The panel lists the parts in this construct. The sequence is representative, not a validated build.}
 \label{fig:construct}
 \end{figure}
+
+\needspace{10\baselineskip}
+\section{Where this could be used}
+
+The workbench produces designs and simulations, not validated strains. A use case is worth pursuing when the sensing and the timing already have biological parts, and when the timing is the hard part of the problem.
+
+Dosing on a schedule. The chronotherapy example is the template: a clock sets the phase, and an inducer or a host signal gives permission. In a bioreactor this could hold production to a window. In the gut it could tie a dose to a time of day. The obstacles are practical. The gut is not a chemostat, the clock has to survive dilution and the host's physiology, and the inducer has to reach the cells.
+
+Safety and containment. A deadman switch keeps a kill gene off while an input is present and fires it when the input disappears. The delay has to be long enough to avoid killing cells during a normal gap in the signal, and short enough to matter. The workbench can design the logic and the delay. It does not model the toxin, the escape frequency, or the effect on a population.
+
+Responding to temperature or pH. A promoter that changes state across a temperature or pH range lets the environment itself trigger the program: a fever, a drop in a fermentation, the passage through the gut. The workbench can place a threshold and a time window on the signal. The sensor and its range still have to be characterised, and temperature also changes growth, dilution and degradation.
+
+Recording and reporting. A register can store that a condition occurred, and a reporter or a later assay can read it. That is useful when the readout cannot be taken at the time: a soil sample, a batch run, an animal. One register records one event, and the readout needs a way to be measured after the fact.
+
+Computing a decision. Several inputs can be combined with AND, OR and NOT so the cell acts only on a combination: a toxin when two signals are present, a reporter when a metabolite is high and an inducer is absent. The logic is the easy part on paper. Leak, cross-talk and the number of orthogonal parts limit how many inputs can be combined in one cell.
 
 \clearpage
 \section{Limitations}
