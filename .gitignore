@@ -5,6 +5,7 @@ __pycache__/
 webapp/node_modules/
 webapp/dist/
 webapp/.vite/
+webapp/public/synapse/
 
 # LaTeX build artifacts
 *.aux

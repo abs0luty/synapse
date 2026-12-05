@@ -81,7 +81,7 @@ ORGANISM = "E. coli K-12"
 
 ### Library layout
 
-The Python library is the package in `webapp/public/synapse/`. The Pyodide worker copies each module into its virtual filesystem before the program runs.
+The Python library is the package in `synapse/` at the repository root. `npm run dev` and `npm run build` sync it into `webapp/public/synapse/`, where the Pyodide worker copies each module into its virtual filesystem before the program runs.
 
 | Module | Contents |
 | --- | --- |

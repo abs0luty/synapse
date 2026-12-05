@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "sync:py": "node scripts/sync-synapse.mjs",
+    "predev": "npm run sync:py",
     "dev": "vite",
+    "prebuild": "npm run sync:py",
     "build": "vite build",
     "preview": "vite preview"
   },

@@ -3,9 +3,9 @@ importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js");
 
 let ready = null;
 
-// The Python library is a package under public/synapse/. Pyodide has no
-// network import path, so the worker copies each module into the virtual
-// filesystem before `import synapse` runs in the user program.
+// The Python library lives at the repository root as synapse/. The npm
+// dev/build scripts sync it into public/synapse/, and the worker copies
+// each module into the virtual filesystem before the user program runs.
 const SYNAPSE_MODULES = [
   "__init__.py",
   "data.py",
