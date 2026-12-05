@@ -93,6 +93,21 @@ export const BIOCONTAINMENT_EXAMPLE = temporalExample({
 
 export const TEMPORAL_EXAMPLES = [
   temporalExample({
+    id: "weekday_chronotherapy",
+    label: "Weekly chronotherapy · repressor clock",
+    note:
+      "Untagged repressilator divided by 12 into a day clock and by 7 into a week clock. A promoter threshold reads the day pulse; the week pulse is held for two days to veto the weekend.",
+    imports: "TemporalDesign, repressilator_clock, to_hours, divide_clock, above, external, and_, not_, when",
+    body:
+      'base = to_hours(repressilator_clock("repressilator", alpha=100, n=3, delta=0.122, duration=1200, dt=0.5))\n' +
+      'daily = divide_clock(base, 12, "daily")\n' +
+      'weekly = divide_clock(daily, 7, "weekly", phase=5/7, hold=2)\n' +
+      'treatment = external("treatment", 0, 170)\n' +
+      'Y = when(and_(above(daily, 0.1), and_(treatment, not_(above(weekly, 0.1)))), name="Y")',
+    duration: 170,
+    unit: "h",
+  }),
+  temporalExample({
     id: "winter_season_counter",
     label: "Tunable season counter · inducer reset",
     note:
@@ -109,21 +124,6 @@ export const TEMPORAL_EXAMPLES = [
     duration: 1825,
     unit: "d",
     dt: 2.0,
-  }),
-  temporalExample({
-    id: "weekday_chronotherapy",
-    label: "Weekly chronotherapy · repressor clock",
-    note:
-      "Untagged repressilator divided by 12 into a day clock and by 7 into a week clock. A promoter threshold reads the day pulse; the week pulse is held for two days to veto the weekend.",
-    imports: "TemporalDesign, repressilator_clock, to_hours, divide_clock, above, external, and_, not_, when",
-    body:
-      'base = to_hours(repressilator_clock("repressilator", alpha=100, n=3, delta=0.122, duration=1200, dt=0.5))\n' +
-      'daily = divide_clock(base, 12, "daily")\n' +
-      'weekly = divide_clock(daily, 7, "weekly", phase=5/7, hold=2)\n' +
-      'treatment = external("treatment", 0, 170)\n' +
-      'Y = when(and_(above(daily, 0.1), and_(treatment, not_(above(weekly, 0.1)))), name="Y")',
-    duration: 170,
-    unit: "h",
   }),
 ];
 
