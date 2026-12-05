@@ -949,7 +949,8 @@ PARAMS = Build()
 # Weekly chronotherapy: one pulse a day, weekdays only,
 # and only while the treatment lasts.
 
-# 1. Base clock, in hours.
+# 1. Base clock. delta=0.122 tunes the default
+#    150.5 min repressilator to about 120.5 min (2 h).
 base = to_hours(
     repressilator_clock("repressilator", alpha=100, n=3, delta=0.122, duration=1200, dt=0.5)
 )
