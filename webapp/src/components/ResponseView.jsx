@@ -29,10 +29,7 @@ export default function ResponseView({ result }) {
       <div className="section-head">
         <div>
           <h3>Steady-state transfer functions</h3>
-          <p>
-            One input is swept from 0 to 100 a.u.; the others are held at their midpoints. The dashed line is the
-            ideal arithmetic response where one exists.
-          </p>
+          <p>One input sweeps 0–100 a.u.; the others stay at their midpoints.</p>
         </div>
         <span className="mono-pill">{m.output_label}</span>
       </div>
@@ -55,9 +52,7 @@ export default function ResponseView({ result }) {
       <div className="section-head compact">
         <div>
           <h3>Two-input response surface</h3>
-          <p>
-            The compiled transfer function over the full input plane. Hover a cell to read the steady-state output.
-          </p>
+          <p>Hover a cell to read the steady-state output.</p>
         </div>
       </div>
       {result.surface ? <Heatmap surface={result.surface} /> : (

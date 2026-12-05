@@ -3,15 +3,33 @@ importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js");
 
 let ready = null;
 
+// The Python library is a package under public/synapse/. Pyodide has no
+// network import path, so the worker copies each module into the virtual
+// filesystem before `import synapse` runs in the user program.
+const SYNAPSE_MODULES = [
+  "__init__.py",
+  "data.py",
+  "construct.py",
+  "logic.py",
+  "analog.py",
+  "clocks.py",
+  "temporal.py",
+  "state.py",
+  "adder.py",
+];
+
 async function init() {
   const pyodide = await loadPyodide({
     indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/",
   });
-  const designer = await fetch("synapse.py").then((r) => {
-    if (!r.ok) throw new Error(`synapse.py: HTTP ${r.status}`);
-    return r.text();
-  });
-  pyodide.FS.writeFile("/home/pyodide/synapse.py", designer);
+  pyodide.FS.mkdir("/home/pyodide/synapse");
+  for (const name of SYNAPSE_MODULES) {
+    const source = await fetch(`synapse/${name}`).then((r) => {
+      if (!r.ok) throw new Error(`synapse/${name}: HTTP ${r.status}`);
+      return r.text();
+    });
+    pyodide.FS.writeFile(`/home/pyodide/synapse/${name}`, source);
+  }
   pyodide.setStdout({
     batched: (line) => self.postMessage({ type: "log", line }),
   });
@@ -44,18 +62,6 @@ self.onmessage = async (event) => {
     const pyodide = await boot();
     self.postMessage({ type: "start" });
     const code = String(event.data.code ?? "");
-    const host = String(event.data.host ?? "E. coli K-12");
-    const params = event.data.params && typeof event.data.params === "object" ? event.data.params : {};
-    pyodide.globals.set("__HOST", host);
-    pyodide.globals.set("__PARAMS_JSON", JSON.stringify(params));
-    pyodide.runPython(`
-import json
-import synapse
-synapse.ORGANISM = __HOST
-synapse.PARAMS = json.loads(__PARAMS_JSON)
-ORGANISM = synapse.ORGANISM
-PARAMS = synapse.PARAMS
-`);
     const wrapped = `${code}
 import json as __json
 __result = result.to_dict() if hasattr(result, "to_dict") else result

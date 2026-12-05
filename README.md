@@ -19,11 +19,11 @@ SYNAPSE is a browser-based genetic circuit workbench for Boolean logic, continuo
 - **Temporal / clock logic.** Drive phase windows, level thresholds and absolute-time conditions from sine, pulse, sampled (`trace_clock`), simulated repressilator (`repressilator_clock`), or divided counter (`divide_clock`) clocks, compose them with AND/OR/NOT, and visualize the resulting schedule and reporter waveform. The weekday chronotherapy example uses level thresholds (`above`) with a Cello gate K, not phase windows.
 - **State and memory.** Build feedback networks with pulse inputs, simulate set/reset trajectories, and inspect whether a state is retained after the input is removed.
 - **Six chassis.** Plan a construct against *E. coli* K-12, *B. subtilis* 168, *P. putida* KT2440, *C. glutamicum* ATCC 13032, *V. natriegens* ATCC 14048, or *L. lactis* MG1363.
-- **Build parameters.** Choose promoter strength, RBS strength, terminator, and backbone copy number; the assembler reflects those choices in the construct.
+- **Build parameters.** Set promoter strength, RBS strength, terminator, backbone copy number and reporter in Python with `Build(...)`; the assembler reflects those choices in the construct.
 - **Construct inspection.** Use SeqViz linear and circular views; click any annotation to open its details in place; copy the full construct as FASTA.
-- **Part library.** Inspect typed promoters, RBSs, terminators, reporters, sensors, gates, clock modules and degradation tags with sequence, host, medium, temperature, K/n and a registry/design/representative status.
+- **Part library.** Inspect typed promoters, RBSs, terminators, reporters, sensors, gates, clock modules, degradation tags, integrases, attB/attP/attL/attR sites and excisionases with sequence, host, medium, temperature, K/n and a registry/design/representative status.
 
-The site opens with a short animated main page on the biology (sensors, repression gates, clock phase checks, promoter thresholds, and compilation), then hands off to a single workbench with one tab switcher: **Program**, then the compiled artifact’s sections (**Design**, **Simulation** for Boolean, and **Construct**), plus a standalone **Library** tab. In a temporal design, the compiled circuit graph shows the repressilator proteins, every counter bit input/state, decode, reset and carry node, the conditions, and the reporter; analog input values and state inputs are editable directly in the graph.
+The site opens with a short animated main page on the biology (sensors, repression gates, clock phase checks, promoter thresholds, and compilation), then hands off to a split workbench: the Python program stays on the left and can be resized by dragging the divider, while the compiled artifact’s sections (**Design**, **Simulation** for Boolean, and **Construct**) and the standalone **Library** open on the right. In a temporal design, the compiled circuit graph shows the repressilator proteins, every counter bit input/state, decode, reset and carry node, the conditions, and the reporter; analog input values and state inputs are editable directly in the graph.
 
 The shipped examples are deliberately few and complex: a bistable toggle memory, a 4-bit + 4-bit ripple-carry binary adder with one reporter per result bit, a weekly chronotherapy program driven by an untagged repressilator (day/week counters, promoter-level thresholds, a weekend veto, and an external enable signal), a biocontainment deadman switch (two degron-tuned repressilators → coincidence beat → three-stage recombinase counter → MazF kill output), and a three-input metabolite safety window (band-pass + cofactor threshold + toxin veto). State and adder inputs are editable directly on the computation graph; changes re-simulate immediately.
 
@@ -79,16 +79,39 @@ All snippets below assume:
 ORGANISM = "E. coli K-12"
 ```
 
+### Library layout
+
+The Python library is the package in `webapp/public/synapse/`. The Pyodide worker copies each module into its virtual filesystem before the program runs.
+
+| Module | Contents |
+| --- | --- |
+| `data.py` | Chassis profiles, DNA parts, degrons and build defaults |
+| `construct.py` | Gate, circuit and part model, `Build` parameters, and DNA assembly |
+| `logic.py` | Boolean NOR/NOT search and the Designer |
+| `analog.py` | Feed-forward analog operations and response surfaces |
+| `clocks.py` | Periodic signals, counters and the repressilator |
+| `temporal.py` | Conditions, waveform simulation and the temporal compiler |
+| `state.py` | Feedback networks and toggle memory |
+| `adder.py` | Ripple-carry binary adder |
+
 ### Boolean
 
 ```python
+import itertools
+
 from synapse import Designer
 
+# 1. Target function: A AND (B OR (C AND D)).
+truth = [
+    int(a and (b or (c and d)))
+    for a, b, c, d in itertools.product([0, 1], repeat=4)
+]
+
+# 2. Search up to 12 gates. The seed makes the run reproducible.
 d = Designer(organism=ORGANISM, seed=11)
 result = d.search(
     inputs=["A", "B", "C", "D"],
-    truth_table=[int(a and (b or (c and d)))
-                 for a, b, c, d in __import__("itertools").product([0, 1], repeat=4)],
+    truth_table=truth,
     max_gates=12,
     trials=12000,
 )
@@ -100,9 +123,14 @@ print(result.summary())
 ```python
 from synapse import AnalogDesign, input, add, gain, hill
 
+# 1. Two inputs in arbitrary units.
 A = input("A", 0, 100)
 B = input("B", 0, 100)
+
+# 2. Weighted sum, then a cooperative Hill threshold.
 Y = hill(add(gain(A, 1.2), gain(B, 0.8)), K=50, n=3)
+
+# 3. Compile the graph and assemble the construct.
 result = AnalogDesign(Y, organism=ORGANISM).compile()
 print(result.summary())
 ```
@@ -112,8 +140,11 @@ print(result.summary())
 ```python
 from synapse import TemporalDesign, clock, during, between, and_, not_, when
 
+# 1. Two daily clocks: the main phase and a veto window.
 circadian = clock("circadian", period=24, phase=0.0)
 veto = clock("veto", period=24, phase=0.5)
+
+# 2. High in the first half of the day, after day 1, unless vetoed.
 Y = when(
     and_(
         and_(during(circadian, 0.2, 0.45), between(24, 72)),
@@ -121,11 +152,13 @@ Y = when(
     ),
     name="Y",
 )
+
+# 3. Simulate 96 h and assemble the construct.
 result = TemporalDesign(Y, duration=96, unit="h", organism=ORGANISM).compile()
 print(result.summary())
 ```
 
-The UI supplies `ORGANISM` and `PARAMS` as globals.
+`ORGANISM` and `PARAMS` are ordinary Python names. The shipped examples define them at the top of the program, so the chassis and build choices are part of the code that gets saved and shared.
 
 `above(clock, level)` is the level-threshold alternative to `during`: it compares the normalized clock value (0–1) with a promoter threshold such as a Cello gate \(K\). The weekday chronotherapy example uses `above(clock, 0.1)`, not a phase window.
 
@@ -135,22 +168,35 @@ The UI supplies `ORGANISM` and `PARAMS` as globals.
 ```python
 from synapse import StateDesign, StateNetwork
 
+# 1. Network and two external inputs.
 net = StateNetwork()
 S = net.input("S", pulses=[(20, 40)])
 R = net.input("R", pulses=[(100, 120)])
+
+# 2. Two repressors with a basal leak and cooperative repression.
 A = net.node("A", basal=1.0, gain=200.0, K=25.0, n=3.0, delta=0.5, initial=0.0, activation="or")
 B = net.node("B", basal=1.0, gain=200.0, K=25.0, n=3.0, delta=0.5, initial=80.0, activation="or")
-net.activate(S, A); net.activate(A, A); net.repress(B, A); net.repress(S, B)
-net.activate(R, B); net.activate(B, B); net.repress(A, B); net.repress(R, A)
+
+# 3. Wire the loop: S sets A, R sets B, A and B repress each other.
+net.activate(S, A)
+net.activate(A, A)
+net.repress(B, A)
+net.repress(S, B)
+net.activate(R, B)
+net.activate(B, B)
+net.repress(A, B)
+net.repress(R, A)
+
+# 4. Simulate and assemble.
 result = StateDesign(net, output=A, duration=260, organism=ORGANISM).compile()
 print(result.summary())
 ```
 
 ### Build parameters
 
-`PARAMS` is a dictionary with five keys:
+`Build` is a frozen dataclass with five fields and these values:
 
-| Key | Values |
+| Field | Values |
 |---|---|
 | `promoter` | `"native"`, `"strong"`, `"weak"` |
 | `rbs` | `"host"`, `"strong"`, `"weak"` |
@@ -158,7 +204,15 @@ print(result.summary())
 | `backbone` | `"host"`, `"high-copy"`, `"low-copy"` |
 | `reporter` | `"sfGFP"`, `"mCherry"`, `"mScarlet"`, `"mTurquoise2"`, `"NanoLuc"` |
 
-Pass it to `Designer(..., parts=PARAMS)`, `AnalogDesign(..., parts=PARAMS)`, or `TemporalDesign(..., parts=PARAMS)`.
+```python
+from synapse import Build, Designer
+
+ORGANISM = "E. coli K-12"
+PARAMS = Build(promoter="strong", backbone="low-copy", reporter="mCherry")
+result = Designer(organism=ORGANISM, parts=PARAMS, seed=11).search(...)
+```
+
+Pass it to `Designer(..., parts=PARAMS)`, `AnalogDesign(..., parts=PARAMS)`, `TemporalDesign(..., parts=PARAMS)`, or `AdderDesign(..., parts=PARAMS)`. Omitting `parts` uses the defaults in `Build()`.
 
 ---
 

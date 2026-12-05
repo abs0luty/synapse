@@ -41,11 +41,7 @@ export default function LibraryView() {
       <div className="section-head">
         <div>
           <h3>Part library</h3>
-          <p>
-            Parts are pinned to a host, medium and temperature. K and n are design values unless marked
-            measured; sequences are registry parts or representative sequences. Change the environment and
-            the effective parameters change with it.
-          </p>
+          <p>Parameters are tied to the selected host, medium and temperature.</p>
         </div>
         <span className={`mono-pill${LIBRARY_ISSUES.length ? " bad" : " ok"}`}>
           {LIBRARY.length} entries · {LIBRARY_ISSUES.length ? `${LIBRARY_ISSUES.length} schema issues` : "strict schema"}
@@ -98,7 +94,7 @@ export default function LibraryView() {
                 </span>
                 <span className="library-row-foot">
                   <span className={`library-status ${entry.status}`}>{entry.status}</span>
-                  <code>{entry.length.toLocaleString()} {entry.sequence ? "bp" : ""}</code>
+                  <code>{entry.length ? `${entry.length.toLocaleString()} bp` : "—"}</code>
                 </span>
               </button>
             ))
@@ -122,7 +118,7 @@ export default function LibraryView() {
             <span><b>Host</b>{selected.host}</span>
             <span><b>Medium</b>{selected.medium}</span>
             <span><b>Temperature</b>{selected.temperature} °C</span>
-            <span><b>Length</b>{selected.length.toLocaleString()} bp</span>
+            <span><b>Length</b>{selected.length ? `${selected.length.toLocaleString()} bp` : "—"}</span>
             <span><b>GC</b>{selected.gc === null ? "—" : `${selected.gc}%`}</span>
             <span><b>Status</b>{selected.status}</span>
           </div>

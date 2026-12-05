@@ -1145,6 +1145,90 @@ const EXTRA_RECOMBINASES = [
   },
 ];
 
+const RECOMBINASE_PAIRS = [
+  { id: "bxb1", name: "Bxb1" },
+  { id: "phic31", name: "PhiC31" },
+  { id: "tg1", name: "TG1" },
+  { id: "r4", name: "R4" },
+  { id: "tp901", name: "TP901" },
+  { id: "a118", name: "A118" },
+  { id: "wbeta", name: "Wβ" },
+  { id: "spbeta", name: "SPβ" },
+  { id: "mr11", name: "MR11" },
+  { id: "phibt1", name: "phiBT1" },
+  { id: "phirv1", name: "phiRV1" },
+];
+
+// attB/attP are the write sites. Recombination leaves the hybrid attL and
+// attR sites, and their orientation is the stored bit.
+const RECOMBINASE_STATES = RECOMBINASE_PAIRS.flatMap(({ id, name }) =>
+  ["attL", "attR"].map((site) => {
+    const other = site === "attL" ? "attR" : "attL";
+    return {
+      id: `${id}_${site.toLowerCase()}`,
+      name: `${name} ${site}`,
+      category: "Recombinase",
+      type: `${site} · recombined state`,
+      host: "E. coli K-12",
+      medium: "LB",
+      temperature: 37,
+      length: 0,
+      sequenceNote: `Hybrid ${site} site left after ${name} recombines attB and attP. The paired site is ${other}.`,
+      params: [
+        ["Site", site, "—"],
+        ["Pair", name, "—"],
+        ["State", "after recombination", "—"],
+      ],
+      status: "design",
+      source: `SYNAPSE state model; ${name} attB × attP product`,
+      notes: `The integrase alone writes this state. Adding the ${name} excisionase runs the reaction back to attB/attP.`,
+    };
+  }),
+);
+
+const RECOMBINASE_REGISTER = {
+  id: "counter_stage",
+  name: "recombinase counter stage",
+  category: "Recombinase",
+  type: "1-bit DNA register",
+  host: "E. coli K-12",
+  medium: "LB",
+  temperature: 37,
+  length: 0,
+  sequenceNote:
+    "Promoter → attB → terminator → attP → integrase cassette. The integrase flips the terminator, and attB/attP become attL/attR. The orientation is the stored bit.",
+  params: [
+    ["State", "DNA orientation", "—"],
+    ["Write", "integrase", "—"],
+    ["Reset", "excisionase", "design"],
+  ],
+  status: "design",
+  source: "Yang et al. 2014; Bonnet et al. 2012; SYNAPSE counter model",
+  notes: "The cold register from the report, assembled from a promoter, two attachment sites, a terminator and the recombinase pair.",
+};
+
+// One excisionase per integrase family. The default counter assembly leaves
+// the reset branch out, so these are design entries, not sequenced parts.
+const EXCISIONASES = RECOMBINASE_PAIRS.map(({ id, name }) => ({
+  id: `${id}_xis`,
+  name: `${name} excisionase`,
+  category: "Excisionase",
+  type: "recombination directionality factor",
+  host: "E. coli K-12",
+  medium: "LB",
+  temperature: 37,
+  length: 0,
+  sequenceNote: `No excisionase CDS is included in the representative ${name} cassette. Co-express it with ${name} to run attL/attR back to attB/attP.`,
+  params: [
+    ["Pair", name, "—"],
+    ["Direction", "attL/attR → attB/attP", "—"],
+    ["Promoter", "P_xis", "design"],
+  ],
+  status: "design",
+  source: "Bonnet et al. 2012; SYNAPSE reset branch",
+  notes: "Integrase alone writes. Integrase plus excisionase reverses the register.",
+}));
+
 const CELLO_RAW = CELLO_GATES.map((gate) => ({
   id: `cello_${gate.name}`,
   name: gate.name,
@@ -1165,7 +1249,14 @@ const CELLO_RAW = CELLO_GATES.map((gate) => ({
   notes: `Characterized NOR gate cassette (${gate.promoter}); sequence includes promoter, ribozyme, RBS, CDS and terminator.`,
 }));
 
-export const LIBRARY = [...RAW, ...EXTRA_RECOMBINASES, ...CELLO_RAW].map(withChecks);
+export const LIBRARY = [
+  ...RAW,
+  ...EXTRA_RECOMBINASES,
+  RECOMBINASE_REGISTER,
+  ...RECOMBINASE_STATES,
+  ...EXCISIONASES,
+  ...CELLO_RAW,
+].map(withChecks);
 
 export const LIBRARY_CATEGORIES = [
   "All",
@@ -1177,6 +1268,7 @@ export const LIBRARY_CATEGORIES = [
   "Clock",
   "Degron",
   "Recombinase",
+  "Excisionase",
   "Sensor",
   "Toxin",
   "Gate",

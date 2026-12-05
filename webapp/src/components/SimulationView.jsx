@@ -38,10 +38,7 @@ function BooleanSimulation({ result }) {
       <div className="section-head">
         <div>
           <h3>Dynamic gene-network simulation</h3>
-          <p>
-            Inputs step through every Boolean state. Each segment is 80 min; production and dilution drive the
-            protein levels. The black trace is the circuit output.
-          </p>
+          <p>Each segment holds one Boolean state for 80 min; the black trace is the output.</p>
         </div>
         <span className={`mono-pill ${matched === sim.target.length ? "ok" : "bad"}`}>
           {matched}/{sim.target.length} states
@@ -149,10 +146,7 @@ function TemporalSimulation({ result }) {
       <div className="section-head">
         <div>
           <h3>Clock timeline</h3>
-          <p>
-            Periodic inputs drive the condition; shaded bands are the active phase windows. The reporter follows the
-            gate through a first-order response.
-          </p>
+          <p>Shaded bands are the active phase windows; the reporter follows the gate.</p>
         </div>
         <span className="mono-pill">
           {result.duration.toFixed(0)} {result.unit} · {result.output}
@@ -376,10 +370,7 @@ function StateSimulation({ result, stateSpec, onStateSpec }) {
       <div className="section-head">
         <div>
           <h3>State trajectory</h3>
-          <p>
-            Set and reset pulses drive a feedback network. Edit a pulse below and the trajectory, metrics, and
-            construct checks update immediately.
-          </p>
+          <p>Set and reset pulses drive the feedback network; edits update immediately.</p>
         </div>
         <div className="construct-actions">
           <button
@@ -625,10 +616,7 @@ function AnalogSimulation({ result }) {
       <div className="section-head">
         <div>
           <h3>Step response</h3>
-          <p>
-            Every input steps from 0 to 100 a.u. at t = {sim.step} min. Protein levels relax with the host dilution
-            rate; the output node is shown in black.
-          </p>
+          <p>Every input steps from 0 to 100 a.u. at t = {sim.step} min; the output node is black.</p>
         </div>
         <button type="button" className="text-button" onClick={() => setShowAll((value) => !value)}>
           {showAll ? "Show key signals" : "Show all nodes"}

@@ -10,7 +10,8 @@ import matplotlib.pyplot as plt
 import model_realistic as m
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "results_realistic")
+ROOT = os.path.dirname(HERE)
+OUT = os.path.join(ROOT, "results", "realistic")
 os.makedirs(OUT, exist_ok=True)
 
 plt.rcParams.update({
@@ -31,7 +32,7 @@ def pincer_map():
     """Feasible region over tag Vmax and target fall rate (Km=80, P*=80)."""
     fall = np.linspace(1, 100, 60)
     vmax = np.linspace(0, 400, 80)
-    feas = np.zeros((len(vmax), len(fall)))
+    region = np.zeros((len(vmax), len(fall)), dtype=int)  # 0 tag-limited, 1 feasible, 2 promoter-limited
     vreq = np.zeros_like(fall)
     for j, fr in enumerate(fall):
         k = 4.0 * fr / m.PSS
@@ -41,25 +42,45 @@ def pincer_map():
         vreq[j] = np.max(need[mask] * (80.0 + P[mask] + m.Params().B) / P[mask]) if np.any(mask) else 0.0
         for i, vm in enumerate(vmax):
             u = (dP + m.Params().delta * P + vm * P / (80.0 + P + m.Params().B)) / m.Params().k_prod
-            feas[i, j] = (vm >= vreq[j]) and (u.max() <= m.Params().u_max) and (u.min() >= -1e-9)
+            if u.max() > m.Params().u_max:
+                region[i, j] = 2
+            elif vm < vreq[j] or u.min() < -1e-9:
+                region[i, j] = 0
+            else:
+                region[i, j] = 1
+
+    tag_limited = "#f4ecdf"
+    feasible = "#d9e8e1"
+    promoter_limited = "#ebe6f1"
+
     fig, ax = plt.subplots(figsize=(8, 5))
-    ax.imshow(feas, origin="lower", aspect="auto", cmap="RdYlGn", vmin=0, vmax=1,
-              extent=[fall[0], fall[-1], vmax[0], vmax[-1]])
-    ax.plot(fall, vreq, color="black", lw=1.5, label="Vmax required for fall")
-    for vm, name, col in [(100, "AANDENYALAA", CORAL), (150, "intermediate", GRAY),
-                          (200, "LAA-LAA", NAVY), (300, "strong", AMBER)]:
-        ax.axhline(vm, color=col, ls="--", lw=1.2, label=name)
+    ax.contourf(fall, vmax, region, levels=[-0.5, 0.5, 1.5, 2.5],
+                colors=[tag_limited, feasible, promoter_limited])
+    ax.contour(fall, vmax, region, levels=[0.5, 1.5],
+               colors=["#a9bdb4"], linewidths=0.8)
+    ax.plot(fall, vreq, color="#1f2933", lw=1.4, label="Vmax required for fall")
+    for vm, name, col in [(100, "AANDENYALAA", "#c28a68"), (150, "intermediate", "#98a5ad"),
+                          (200, "LAA-LAA", "#5d7594"), (300, "strong", "#b08a4e")]:
+        ax.axhline(vm, color=col, ls="--", lw=1.0, label=name)
     for fr, name in [(10, "medium"), (40, "fast"), (80, "very fast")]:
-        ax.axvline(fr, color="black", ls=":", lw=0.8)
-        ax.text(fr + 1, 5, name, rotation=90, fontsize=8)
+        ax.axvline(fr, color="#aab5b4", ls=":", lw=0.8)
+        ax.text(fr + 1.5, 8, name, rotation=90, fontsize=8, color="#7b8887")
+    ax.text(10, 235, "feasible", color="#47705f", fontsize=9, fontweight="bold")
+    ax.text(78, 372, "promoter limit", color="#756a86", fontsize=8, ha="center")
+    ax.text(62, 46, "tag too weak", color="#9a7b54", fontsize=8, ha="center")
+    ax.set_xlim(fall[0], fall[-1])
+    ax.set_ylim(vmax[0], vmax[-1])
+    ax.grid(color="#e4e9e6", lw=0.5, ls=":")
+    ax.set_axisbelow(True)
     ax.set_xlabel("target fall rate, protein units / min")
     ax.set_ylabel("tag Vmax (kcat x ClpX)")
-    ax.set_title("Feasible tag/fall region: too weak (below curve) or too strong (ON budget)")
-    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    ax.set_title("Feasible tag and fall-rate window")
+    ax.legend(frameon=True, framealpha=0.88, edgecolor="none", fontsize=8,
+              loc="upper left", bbox_to_anchor=(0.01, 0.99))
     fig.tight_layout()
     fig.savefig(os.path.join(OUT, "fig_pincer_map.png"), dpi=200)
     plt.close(fig)
-    return fall, vreq, feas
+    return fall, vreq, region
 
 
 def window_plot():

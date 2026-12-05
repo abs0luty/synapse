@@ -598,13 +598,8 @@ export default function DesignView({ result, stateSpec, onStateSpec, selectedNod
       <div className="section-head">
         <div>
           <h3>{analog ? "Computation graph" : "Gate network"}</h3>
-          <p>
-            {analog
-              ? "A feed-forward graph of continuous operations. Select a node to inspect its parameters."
-              : "The synthesized NOR/NOT network. Select a gate to inspect its wiring."}
-          </p>
+          <p>{analog ? "Select a node to inspect its parameters." : "Select a gate to inspect its wiring."}</p>
         </div>
-        <span className="mono-pill">{result.organism}</span>
       </div>
 
       <div className="graph-panel">
@@ -1300,7 +1295,6 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
   const hasTuning = Object.keys(overrides).length > 0;
   const sim = hasTuning ? tuned.sim : result.simulation;
   const clocks = hasTuning ? tuned.clocks : result.clocks;
-  const m = hasTuning ? tuned.metrics : result.metrics;
   useEffect(() => {
     onLiveMetrics?.(hasTuning ? tuned.metrics : null);
   }, [hasTuning, tuned, onLiveMetrics]);
@@ -1405,10 +1399,7 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
       <div className="section-head">
         <div>
           <h3>Compiled circuit</h3>
-          <p>
-            The full regulatory circuit: repressilator, counter registers, conditions and reporter. Click a clock
-            to tune it live; select any node to inspect its parts.
-          </p>
+          <p>Click a clock to tune it; select any node to inspect its parts.</p>
         </div>
         <div className="live-control">
           <span className="live-dot" />
@@ -1471,14 +1462,6 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
           />
         ) : null}
       </div>
-      {result.clocks.some((clock) => clock.family === "counter" || clock.family === "recombinase_counter") ? (
-        <p className="graph-caption">
-          Counter bits are a binary register; the construct assembles the register from real attB/attP and
-          integrase cassettes, and each simultaneous register gets a disjoint integrase set. The final decode
-          and carry are promoter-level thresholds, not phase windows. Scroll horizontally to see the full circuit.
-        </p>
-      ) : null}
-
       <SignalStrip
         sim={sim}
         output={result.output}
@@ -1486,55 +1469,6 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
           .filter((clock) => clock.period < result.duration / 20)
           .map((clock) => `clock:${clock.name}`)}
       />
-
-      <div className="temporal-grid">
-        <div>
-          <div className="section-head compact">
-            <div>
-              <h3>Phase windows</h3>
-              <p>Highlighted arcs are the phase intervals that satisfy the condition.</p>
-            </div>
-          </div>
-          <div className="phase-grid">
-            {clocks.length ? (
-              clocks.map((clock) => (
-                <PhaseWheel
-                  key={clock.name}
-                  clock={clock}
-                  unit={result.unit}
-                  windows={result.windows.filter((window) => window.clock === clock.name)}
-                  levelGate={result.condition.includes(`${clock.name} >= `)}
-                />
-              ))
-            ) : (
-              <div className="note-panel">This design uses absolute time only; no clock phase is defined.</div>
-            )}
-          </div>
-        </div>
-
-        <div className="condition-card">
-          <span className="eyebrow">Reporter condition</span>
-          <code>{result.condition}</code>
-          <p>
-            Output <strong>{result.output}</strong> rises while the condition is true and relaxes when it is false.
-            The timeline tab shows the full waveform.
-          </p>
-          <div className="condition-meta">
-            <span>{m.clocks} clocks</span>
-            <span>{m.conditions} conditions</span>
-            <span>{m.duration_min.toFixed(0)} {result.unit}</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="metric-grid">
-        <Metric label="Duty cycle" value={`${Math.round(m.duty_cycle * 100)}%`} hint="Fraction of the run above 50 a.u." />
-        <Metric label="Pulses" value={m.pulses} hint="Rising crossings of 50 a.u." />
-        <Metric label="First on" value={m.first_on_min === null ? "—" : `${m.first_on_min.toFixed(0)} ${result.unit}`} />
-        <Metric label="Output range" value={`${m.output_min.toFixed(0)}–${m.output_max.toFixed(0)}`} />
-        <Metric label="Clocks" value={m.clocks} />
-        <Metric label="Conditions" value={m.conditions} />
-      </div>
     </div>
   );
 }

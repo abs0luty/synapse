@@ -22,7 +22,8 @@ from circuit_lib import (
 )
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "results_model")
+ROOT = os.path.dirname(HERE)
+OUT = os.path.join(ROOT, "results", "model")
 os.makedirs(OUT, exist_ok=True)
 
 COLORS = ["#2257c5", "#0b6b62", "#b26a1b", "#b03a5b", "#6d4c9a", "#2f7d8c"]

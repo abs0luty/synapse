@@ -10,7 +10,8 @@ import matplotlib.pyplot as plt
 import model as m
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "results")
+ROOT = os.path.dirname(HERE)
+OUT = os.path.join(ROOT, "results", "feasibility")
 os.makedirs(OUT, exist_ok=True)
 
 plt.rcParams.update({

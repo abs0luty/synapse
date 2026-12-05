@@ -11,7 +11,8 @@ import matplotlib.pyplot as plt
 import model_realistic as m
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "results_realistic")
+ROOT = os.path.dirname(HERE)
+OUT = os.path.join(ROOT, "results", "realistic")
 os.makedirs(OUT, exist_ok=True)
 
 BS = [0, 25, 50, 75, 100]

@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import Header from "./components/Header";
 import Primer from "./components/Primer";
+import SiteHeader from "./components/SiteHeader";
 import Workspace from "./components/Workspace";
 import { ALL_EXAMPLES, findAnyExample } from "./lib/examples";
-import { HOSTS } from "./lib/hosts";
 
 const DEFAULT_EXAMPLE = ALL_EXAMPLES[0];
 
@@ -27,18 +26,10 @@ export default function App() {
   const [page, setPage] = useState(initialRoute.page);
   const [exampleId, setExampleId] = useState(initial.id);
   const [code, setCode] = useState(initial.code);
-  const [host, setHost] = useState("E. coli K-12");
-  const [build, setBuild] = useState({
-    promoter: "native",
-    rbs: "host",
-    terminator: "B0015",
-    backbone: "host",
-    reporter: "sfGFP",
-  });
   const [status, setStatus] = useState("booting");
   const [result, setResult] = useState(null);
   const [logs, setLogs] = useState([]);
-  const [tab, setTab] = useState("program");
+  const [tab, setTab] = useState("design");
   const [selectedPart, setSelectedPart] = useState(null);
   const [selectedNode, setSelectedNode] = useState(null);
   const [elapsed, setElapsed] = useState(0);
@@ -73,7 +64,7 @@ export default function App() {
       } else if (msg.type === "error") {
         setStatus("error");
         setLogs((prev) => [...prev, `ERROR: ${msg.message}`]);
-        setTab("program");
+        setTab("design");
       }
     };
     worker.onerror = (event) => {
@@ -108,7 +99,8 @@ export default function App() {
       setSelectedPart(null);
       setSelectedNode(null);
       setStale(false);
-      setTab("program");
+      setTab("design");
+      window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", applyRoute);
     window.addEventListener("popstate", applyRoute);
@@ -123,8 +115,8 @@ export default function App() {
 
   const run = useCallback(() => {
     if (!workerRef.current || status === "running" || status === "booting") return;
-    workerRef.current.postMessage({ type: "run", code, host, params: build });
-  }, [code, host, build, status]);
+    workerRef.current.postMessage({ type: "run", code });
+  }, [code, status]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -146,7 +138,7 @@ export default function App() {
     setSelectedPart(null);
     setSelectedNode(null);
     setStale(false);
-    setTab("program");
+    setTab("design");
     window.history.replaceState(null, "", routeHash("workbench", id));
   }
 
@@ -155,28 +147,16 @@ export default function App() {
     window.history.pushState(null, "", routeHash("workbench", exampleId));
   }
 
-  function openPrimer() {
-    setPage("primer");
-    window.history.pushState(null, "", routeHash("primer"));
-  }
-
-  function switchHost(next) {
-    setHost(next);
-    if (result) setStale(true);
-  }
-
-  function setBuildValue(key, value) {
-    setBuild((prev) => ({ ...prev, [key]: value }));
-    if (result) setStale(true);
-  }
-
   return (
     <div className="app-shell">
       {page === "primer" ? (
-        <Primer onOpen={openWorkbench} />
+        <>
+          <SiteHeader current="main" />
+          <Primer onOpen={openWorkbench} />
+        </>
       ) : (
         <>
-          <Header status={status} elapsed={elapsed} onRun={run} onPrimer={openPrimer} />
+          <SiteHeader current="workbench" />
 
           <main className="workspace">
             <Workspace
@@ -185,11 +165,6 @@ export default function App() {
               examples={ALL_EXAMPLES}
               exampleId={exampleId}
               onExample={switchExample}
-              host={host}
-              hostNames={Object.keys(HOSTS)}
-              onHost={switchHost}
-              build={build}
-              onBuild={setBuildValue}
               logs={logs}
               status={status}
               elapsed={elapsed}

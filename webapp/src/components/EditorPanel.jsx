@@ -1,60 +1,69 @@
+import { useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { python } from "@codemirror/lang-python";
-import { oneDark } from "@codemirror/theme-one-dark";
-import { Terminal } from "lucide-react";
-import Select from "./Select";
-import { HOSTS } from "../lib/hosts";
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { EditorView } from "@codemirror/view";
+import { tags as t } from "@lezer/highlight";
+import { Minus, Plus, Terminal } from "lucide-react";
 
-export default function EditorPanel({
-  code,
-  onCode,
-  examples,
-  exampleId,
-  onExample,
-  host,
-  hostNames,
-  onHost,
-  build,
-  onBuild,
-  logs,
-  status,
-  elapsed,
-}) {
-  const hostInfo = HOSTS[host] || HOSTS["E. coli K-12"];
-  const groups = examples.reduce((acc, example) => {
-    (acc[example.group] ||= []).push(example);
-    return acc;
-  }, {});
-  const exampleOptions = Object.entries(groups).flatMap(([group, entries]) =>
-    entries.map((example) => ({ value: example.id, label: example.label, group })),
-  );
+const lightTheme = EditorView.theme(
+  {
+    "&": { backgroundColor: "#ffffff", color: "#0f1b24" },
+    ".cm-content": { caretColor: "#0b6b5f", padding: "10px 0" },
+    ".cm-cursor, .cm-dropCursor": { borderLeftColor: "#0b6b5f" },
+    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": {
+      backgroundColor: "#e5f1ed",
+    },
+    ".cm-gutters": {
+      backgroundColor: "#f5f7f6",
+      color: "#8a969c",
+      border: "none",
+      paddingRight: "4px",
+    },
+    ".cm-activeLine": { backgroundColor: "#f3f7f5" },
+    ".cm-activeLineGutter": { backgroundColor: "#eaf1ee", color: "#0b6b5f" },
+    ".cm-foldPlaceholder": {
+      backgroundColor: "#e5f1ed",
+      border: "none",
+      color: "#0b6b5f",
+    },
+    ".cm-tooltip": {
+      border: "1px solid #d5dddf",
+      backgroundColor: "#ffffff",
+      color: "#1c2430",
+    },
+    ".cm-lineNumbers .cm-gutterElement": { padding: "0 10px 0 6px" },
+  },
+  { dark: false },
+);
+
+const lightHighlight = HighlightStyle.define([
+  { tag: t.keyword, color: "#0b6b5f", fontWeight: "600" },
+  { tag: [t.string, t.special(t.string)], color: "#a86417" },
+  { tag: [t.comment, t.lineComment, t.blockComment], color: "#7a8783", fontStyle: "italic" },
+  { tag: [t.number, t.bool, t.null, t.atom], color: "#6d4c9a" },
+  { tag: [t.function(t.variableName), t.definition(t.variableName)], color: "#1d4e89" },
+  { tag: [t.className, t.typeName], color: "#6d4c9a" },
+  { tag: [t.operator, t.punctuation, t.bracket], color: "#2f6f6b" },
+  { tag: [t.propertyName, t.variableName], color: "#1c2430" },
+]);
+
+export default function EditorPanel({ code, onCode, logs }) {
+  const [fontSize, setFontSize] = useState(15);
 
   return (
     <div className="program-view">
       <div className="program-main">
         <div className="program-head">
-          <div>
-            <div className="eyebrow">Program</div>
-            <h2>Circuit specification</h2>
-          </div>
-          <div className="example-select">
-            <span>Example</span>
-            <Select
-              value={exampleId}
-              options={exampleOptions}
-              onChange={onExample}
-              ariaLabel="Example program"
-              className="select-example"
-            />
-          </div>
+          <h2>Circuit specification</h2>
         </div>
 
-        <div className="editor-frame">
+        <div className="editor-frame" style={{ "--code-font-size": `${fontSize}px` }}>
           <CodeMirror
             value={code}
             height="470px"
-            theme={oneDark}
-            extensions={[python()]}
+            theme={lightTheme}
+            extensions={[python(), syntaxHighlighting(lightHighlight)]}
             onChange={onCode}
             basicSetup={{
               lineNumbers: true,
@@ -67,11 +76,24 @@ export default function EditorPanel({
         </div>
 
         <div className="editor-status">
-          <span className={`status-dot tone-${status === "error" ? "bad" : status === "running" ? "warn" : "ok"}`} />
           <span>Pyodide · Python 3.12 · local WebAssembly</span>
-          <span className="editor-time">
-            {status === "running" ? `${elapsed.toFixed(1)} s` : status === "complete" ? "compiled" : ""}
-          </span>
+          <div className="font-control">
+            <button
+              type="button"
+              onClick={() => setFontSize((size) => Math.max(12, size - 1))}
+              aria-label="Decrease code font size"
+            >
+              <Minus size={13} />
+            </button>
+            <span>{fontSize}px</span>
+            <button
+              type="button"
+              onClick={() => setFontSize((size) => Math.min(22, size + 1))}
+              aria-label="Increase code font size"
+            >
+              <Plus size={13} />
+            </button>
+          </div>
         </div>
 
         <div className="panel-subhead">
@@ -81,143 +103,9 @@ export default function EditorPanel({
           <span className="run-hint">⌘↵ to run</span>
         </div>
         <pre className="log-view" aria-live="polite">
-          {logs.length ? logs.join("\n") : "No compilation yet. Choose a target, set the build parameters, and run."}
+          {logs.length ? logs.join("\n") : "No compilation yet. Choose a target and run the program."}
         </pre>
       </div>
-
-      <aside className="build-column">
-        <BuildCard
-          host={host}
-          hostNames={hostNames}
-          onHost={onHost}
-          hostInfo={hostInfo}
-          build={build}
-          onBuild={onBuild}
-        />
-        <div className="model-note">
-          <span className="eyebrow">Model</span>
-          <p>
-            Boolean targets are compiled to NOR/NOT gates; analog targets use continuous Hill transfer functions.
-            Part sequences and constructs are representative assemblies, not sequence-validated designs.
-          </p>
-        </div>
-      </aside>
     </div>
-  );
-}
-
-function BuildCard({ host, hostNames, onHost, hostInfo, build, onBuild }) {
-  return (
-    <div className="build-card">
-      <div className="build-head">
-        <span className="eyebrow">Build parameters</span>
-        <span className="mono-pill">{hostInfo.short}</span>
-      </div>
-
-      <div className="build-grid">
-        <Field label="Chassis">
-          <Select
-            value={host}
-            options={hostNames.map((name) => ({ value: name, label: name }))}
-            onChange={onHost}
-            ariaLabel="Chassis"
-          />
-        </Field>
-        <Field label="Promoter">
-          <Select
-            value={build.promoter}
-            options={[
-              { value: "native", label: "Native" },
-              { value: "strong", label: "Strong" },
-              { value: "weak", label: "Weak" },
-            ]}
-            onChange={(value) => onBuild("promoter", value)}
-            ariaLabel="Promoter strength"
-          />
-        </Field>
-        <Field label="RBS">
-          <Select
-            value={build.rbs}
-            options={[
-              { value: "host", label: "Host native" },
-              { value: "strong", label: "Strong" },
-              { value: "weak", label: "Weak" },
-            ]}
-            onChange={(value) => onBuild("rbs", value)}
-            ariaLabel="RBS strength"
-          />
-        </Field>
-        <Field label="Terminator">
-          <Select
-            value={build.terminator}
-            options={[
-              { value: "B0015", label: "B0015" },
-              { value: "rrnB", label: "rrnB" },
-              { value: "td", label: "td" },
-            ]}
-            onChange={(value) => onBuild("terminator", value)}
-            ariaLabel="Terminator"
-          />
-        </Field>
-        <Field label="Backbone">
-          <Select
-            value={build.backbone}
-            options={[
-              { value: "host", label: "Host native" },
-              { value: "high-copy", label: "High copy" },
-              { value: "low-copy", label: "Low copy" },
-            ]}
-            onChange={(value) => onBuild("backbone", value)}
-            ariaLabel="Backbone copy number"
-          />
-        </Field>
-        <Field label="Reporter">
-          <Select
-            value={build.reporter}
-            options={[
-              { value: "sfGFP", label: "sfGFP · green" },
-              { value: "mCherry", label: "mCherry · red" },
-              { value: "mScarlet", label: "mScarlet · red" },
-              { value: "mTurquoise2", label: "mTurquoise2 · cyan" },
-              { value: "NanoLuc", label: "NanoLuc · luciferase" },
-            ]}
-            onChange={(value) => onBuild("reporter", value)}
-            ariaLabel="Reporter protein"
-          />
-        </Field>
-      </div>
-
-      <dl className="build-stats">
-        <div>
-          <dt>Envelope</dt>
-          <dd>{hostInfo.gram}</dd>
-        </div>
-        <div>
-          <dt>GC</dt>
-          <dd>{hostInfo.gc}%</dd>
-        </div>
-        <div>
-          <dt>Doubling</dt>
-          <dd>{hostInfo.doubling} min</dd>
-        </div>
-        <div>
-          <dt>Temperature</dt>
-          <dd>{hostInfo.temp} °C</dd>
-        </div>
-        <div className="wide">
-          <dt>Origin</dt>
-          <dd>{hostInfo.origin}</dd>
-        </div>
-      </dl>
-    </div>
-  );
-}
-
-function Field({ label, children }) {
-  return (
-    <label className="build-field">
-      <span>{label}</span>
-      {children}
-    </label>
   );
 }

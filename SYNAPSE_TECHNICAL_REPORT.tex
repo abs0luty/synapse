@@ -289,7 +289,7 @@ Three routes could extend the vocabulary. Natural orthologs add characterized pa
 \end{figure}
 
 
-A compiler cannot invent orthogonal parts. It can only use parts someone has characterized. SYNAPSE sits on top of the library, and the current build is deliberately small. What it adds is the layer that turns a description of behaviour into a circuit graph, a simulation, and a construct, so the distance between ``I want this waveform'' and ``order this DNA'' becomes one place to work.
+A compiler cannot invent orthogonal parts. It can only use parts someone has characterized. SYNAPSE sits on top of the library, and the current build is deliberately small.
 
 \section{Memory and registers}
 
@@ -473,9 +473,9 @@ Analog levels describe a steady state. Time is the other axis, and a clock is a 
 \end{equation}
 The first term is production. The Hill factor is close to one while $x_{i-1}$ is low and close to zero once it is high, and $n$ sets how sharp that shutoff is. The second term is loss. Because the links form a closed loop, no steady level is stable: a high repressor shuts down the next one, which lets the third rise, so the pattern travels around the ring and never settles. The period is not an input. The simulator integrates the ODE, finds the last two peaks, and returns the interval between them, which is the time for one full cycle. The measured period for the default parameters is 150.5 min without a tag.
 
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
-\begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,scale=1.4,transform shape]
+\begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,scale=1.05,transform shape]
   % ---------- repressilator as cassettes ----------
   \begin{scope}[shift={(0,3.0)},x=1cm,y=1cm]
     \draw[rule,line width=1.1pt] (0,0) -- (9.6,0);
@@ -514,7 +514,7 @@ The first term is production. The Hill factor is close to one while $x_{i-1}$ is
 \vspace{0.25cm}
 \begin{tikzpicture}
 \begin{axis}[
-  width=15.4cm, height=4.8cm,
+  width=15.4cm, height=3.4cm,
   xmin=0, xmax=300, ymin=0, ymax=105,
   xlabel={time (min)}, ylabel={protein (normalized)},
   axis lines=left,
@@ -534,11 +534,14 @@ The first term is production. The Hill factor is close to one while $x_{i-1}$ is
 \label{fig:clock}
 \end{figure}
 
-A clock can be divided with a binary counter. The first stage toggles on every clock pulse, the second on every second pulse, and so on, so $N$ stages divide by $2^N$. Each stage is a recombinase cassette: a promoter drives an integrase, and the integrase flips a terminator between attB and attP, so the state is stored in DNA and survives dilution and division \cite{yang2014}. Think of it as a mechanical counter. Each stage turns over once for every two pulses from the stage before it, so four stages count from 0 to 15 and then wrap. A decode gate reads the state bits. When the count reaches $n$, it resets the one-bits and emits one output pulse. The library has 11 real integrase stages (Bxb1, PhiC31, TG1, R4, TP901-1, A118, W$\beta$, SP$\beta$, MR11, phiBT1 and phiRV1), each with attB, integrase CDS, attP, promoter, RBS and terminator. $N$ stages divide by $2^N$.
+\clearpage
+\section{Counter clocks}\label{sec:counter}
+
+An oscillator gives a periodic pulse. A counter divides it into a slower schedule. The first stage toggles on every clock pulse, the second on every second pulse, and so on, so $N$ stages divide by $2^N$. Each stage is a recombinase cassette: a promoter drives an integrase, and the integrase flips a terminator between attB and attP, so the state is stored in DNA and survives dilution and division \cite{yang2014}. Think of it as a mechanical counter. Each stage turns over once for every two pulses from the stage before it, so four stages count from 0 to 15 and then wrap. A decode gate reads the state bits. When the count reaches $n$, it resets the one-bits and emits one output pulse. The library has 11 real integrase stages (Bxb1, PhiC31, TG1, R4, TP901-1, A118, W$\beta$, SP$\beta$, MR11, phiBT1 and phiRV1), each with attB, integrase CDS, attP, promoter, RBS and terminator. $N$ stages divide by $2^N$.
 
 \begin{figure}[!ht]
 \centering
-\makebox[\textwidth][c]{\resizebox{1.08\textwidth}{!}{%
+\makebox[\textwidth][c]{\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm]
   % ---------- block diagram ----------
   \draw[dashed,warm,thick] (2.65,2.9) -- (1.2,2.9) -- (1.2,6.25) -- (10.9,6.25);
@@ -556,7 +559,7 @@ A clock can be divided with a binary counter. The first stage toggles on every c
     \node[right,text=muted] at (\x+0.08,4.28) {$q_{\i}$};
   }
   \node[draw=ink,fill=white,rounded corners=3pt,minimum width=9.0cm,minimum height=1.0cm,align=center] (dec) at (7.15,2.9) {decode $n$\\AND of the $q$ bits};
-  \draw[->,thick] (dec.east) -- ++(2.0,0) node[right,text=ink] {pulse every $n$ clocks};
+  \draw[->,thick] (dec.east) -- ++(0.9,0) node[right,text=ink] {pulse every $n$};
   \foreach \i/\x in {0/3.4,1/5.9,2/8.4,3/10.9} {
     \draw[dashed,warm,thick,->] (\x,6.25) -- (\x,5.8);
   }
@@ -594,6 +597,8 @@ A clock can be divided with a binary counter. The first stage toggles on every c
 \end{figure}
 
  With a few bit registers and a modulo decode, the same clock can count days, weeks or seasons: a day register is four stages modulo 12, a week register is three stages modulo 7, and a seasonal register is four stages modulo 12. The clock is the timebase. The counters turn it into a calendar.
+
+These pieces can be combined into one circuit. A repressilator supplies the base period, a degradation tag tunes that period, recombinase stages divide it into days, weeks or seasons, and promoter thresholds read the count. That composition is what gives the workbench clocks with periods from minutes to more than a year and with a programmable output window. Simultaneous counters use disjoint integrase sets, so the same design can carry more than one register.
 
 
 
@@ -828,28 +833,146 @@ The equations are assembled from standard parts rather than taken whole from one
 
 The model is a design-rule calculator, not a calibrated strain model. The parameters are chosen to expose the trade between tag strength and promoter load, and the low-substrate half-lives implied by $V_{\max}/(K_m+B)$ are about 0.25 to 1.0 min for the active tags. They sit in the range reported for well-exposed GFP-ssrA but are faster than bulk endogenous tagged proteins. ClpX unfolds the substrate and feeds it into ClpP \cite{ghanbarpour2024}. It is the bottleneck in the shared pool \cite{jadhav2025}. SspB delivery is not modelled.
 
+\section{Reproducing a target signal}\label{sec:reproduce}
+
+The part library includes a waveform-reproduction check. It asks whether a chosen degradation tag and promoter can follow a desired signal. Figure~\ref{fig:reprocircuit} shows the genetic circuit behind the check. An inducer sets the promoter output, the promoter drives the target protein, and a degradation tag sets how quickly that protein is removed. The implementation has three steps.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[>=Latex,font=\small,x=1cm,y=1cm]
+  % target waveform
+  \draw[rule] (0,0.4) rectangle (3.4,3.2);
+  \node[text=ink] at (1.7,3.5) {target $P^*(t)$};
+  \draw[accent,thick] plot[smooth] coordinates {
+    (0.45,0.8) (1.0,0.8) (1.35,2.0) (1.8,2.25) (2.25,1.5) (2.65,0.85) (3.05,0.8)
+  };
+
+  % inverse arrow
+  \draw[->,thick] (3.55,1.8) -- (4.25,1.8);
+
+  % gene circuit
+  \draw[rule,line width=1.1pt] (4.5,1.8) -- (10.9,1.8);
+  \node[draw=accent,fill=accentlight,minimum width=1.0cm,minimum height=0.5cm] (p) at (5.15,1.8) {$P_{tet}$};
+  \node[draw=ink,fill=white,minimum width=0.25cm,minimum height=0.5cm,inner sep=0pt] at (5.8,1.8) {};
+  \node[draw=ink,fill=wash,minimum width=1.8cm,minimum height=0.5cm] at (7.1,1.8) {target};
+  \node[draw=warm,fill=warmlight,minimum width=0.7cm,minimum height=0.5cm] at (8.6,1.8) {ssrA};
+  \node[draw=ink,fill=white,minimum width=0.35cm,minimum height=0.5cm] at (9.5,1.8) {T};
+
+  \node[diamond,draw=warm,fill=warmlight,minimum size=0.7cm,inner sep=0pt] (atc) at (5.15,3.1) {aTc};
+  \draw[->,thick,warm] (atc.south) -- (5.15,2.08);
+
+  \node[draw=warm,fill=warmlight,rounded corners=4pt,minimum width=2.2cm,minimum height=0.8cm] (clp) at (7.15,0.2) {ClpXP};
+  \draw[->,thick,warm] (clp.north) -- (7.15,1.52);
+
+  \draw[->,thick] (9.7,1.8) -- (10.75,1.8);
+  \node[anchor=west,text=ink] at (10.85,1.8) {target protein};
+\end{tikzpicture}%
+}
+\caption{The circuit used by the reproduction check. The inducer sets the promoter, the promoter drives a tagged target protein, and ClpXP removes it. The inverse model chooses the inducer schedule $a^*(t)$ so that $P(t)$ follows $P^*(t)$.}
+\label{fig:reprocircuit}
+\end{figure}
+
+First, treat the desired signal as a trajectory $P^*(t)$. For each tag, compute the promoter output $u^*(t)$ that would be needed at every time:
+\begin{equation}
+u^*(t)=\frac{\dot P^*(t)+\delta P^*(t)+v(P^*(t))}{k_{\mathrm{prod}}}.
+\end{equation}
+The tag must remove protein fast enough on the fall, which requires $u^*\ge 0$. The promoter must make protein fast enough to hold the ON level, which requires $u^*\le u_{\max}$. The workbench samples the target, differentiates it numerically, evaluates $v(P^*)$ for each tag, and flags the two failure types.
+
+Second, invert the promoter to turn the required output into an inducer schedule:
+\begin{equation}
+a^*(t)=K_a\left(\frac{u^*(t)-u_{\mathrm{basal}}}{u_{\max}-u^*(t)}\right)^{1/n}.
+\end{equation}
+If $u^*$ leaves the promoter range, no schedule exists.
+
+Third, repeat the check over the library. Figure~\ref{fig:tagmap} maps the result over tag strength and fall rate. The green band is feasible. Below the black curve the tag is too weak. The band also closes from above, because a stronger tag needs more production to stay at the target level. For a medium pulse, AANDENYALAA, the intermediate tag and LAA-LAA fit. The strong tag fails at the top even though it degrades fastest.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{assets/tag_feasibility_map.png}
+\caption{Feasibility over tag strength and target fall rate. Green is feasible. Sand and lavender fail on the tag side or the promoter side.}
+\label{fig:tagmap}
+\end{figure}
+
+Figure~\ref{fig:requiredinput} shows the check on a fast pulse. With no tag, $u^*$ goes to $-0.40$ on the fall. AANDENYALAA and the intermediate tag still go negative. LAA-LAA peaks at 1.016 on the rise, and the strong tag needs 1.37 through the ON phase. A negative value points to the tag. A value above one points to the promoter.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{assets/required_input.png}
+\caption{Required promoter output for a fast pulse. Weak tags fail on the fall and the strong tag fails on the ON phase.}
+\label{fig:requiredinput}
+\end{figure}
+
+Figure~\ref{fig:reproduction} simulates the medium pulse. The target is 80 units. Without a tag the protein reaches about 98 and never falls. AANDENYALAA and LAA-LAA follow the rise and the fall. The strong tag plateaus at 54.6 because the promoter has reached its ceiling.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{assets/target_reproduction.png}
+\caption{A medium pulse reproduced by four tags. The black line is the target.}
+\label{fig:reproduction}
+\end{figure}
+
+Figure~\ref{fig:background} adds the shared ClpX load. For the medium pulse, one tag is feasible at $u_{\max}=0.8$ and $B=0$, while four are feasible at $u_{\max}=1.5$ and $B=100$. For the fast pulse, only the strongest promoter and a load at or below 75 admit one tag. Several tagged nodes compete for the same pool and narrow each other's window.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{assets/background_sweep.png}
+\caption{Feasibility count over promoter maximum and background ClpX load. Higher promoter ceiling and lower load reopen the window.}
+\label{fig:background}
+\end{figure}
+
+Promoter lag adds tracking error. Figure~\ref{fig:promoterlag} shows first-order responses at $\tau=0$, 2 and 10 min. Lag delays the edges and rounds the plateau. It cannot rescue a static failure, but it can make a marginal design miss the target.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{assets/promoter_lag.png}
+\caption{Promoter lag delays the edges but cannot make an infeasible tag feasible.}
+\label{fig:promoterlag}
+\end{figure}
+
+The rule is to choose the weakest tag that clears the fall with margin, check promoter headroom at the peak of $u^*$, estimate the background load, and then test the lag. The calculation can be used in four concrete ways.
+
+A pulsatile therapeutic can specify an ON window and a fall before the next dose. For the medium pulse, LAA-LAA needs $u^*=0.85$ and AANDENYALAA needs 0.37 with a weaker promoter, while a stronger tag would hit the ceiling. A clock can be retuned without rebuilding the oscillator: changing the tag from none to ssrA-LAA or LAA-LAA moves the period from 150.5 to 103.5 or 35.5 min. In a multi-output circuit, the same map shows how many tagged nodes can share the ClpX pool at a chosen promoter ceiling and load. Finally, the inverse returns $a^*(t)$, so the design can be handed to an experiment as an inducer feed profile, not only as a pass or fail result.
+
+\clearpage
 \section{Example of usage}\label{sec:chrono}
 
-Say you want cells to fire a reporter at a certain time of day, but only on weekdays and only while a treatment is available. You describe that as a program: one pulse a day at a chosen phase, a divider for the week, and a treatment input. The compiler turns that description into a graph of repressors and a draft plasmid, so the parts and thresholds are written down in one place.
+Say you want cells to fire a reporter at a certain time of day, but only on weekdays and only while a treatment is available. You describe that as a program: one pulse a day at a chosen phase, a divider for the week, and a treatment input. Chassis and construct choices are Python too: \texttt{ORGANISM} names the host and \texttt{Build(...)} sets promoter, RBS, terminator, backbone and reporter. The compiler turns that description into a graph of repressors and a draft plasmid, so the parts and thresholds are written down in one place.
 
-\begin{lstlisting}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
 from synapse import *
 
-base = to_hours(repressilator_clock(
-    "repressilator", alpha=100, n=3, delta=0.122,
-    duration=1200, dt=0.5))
+# Chassis and build parameters.
+ORGANISM = "E. coli K-12"
+PARAMS = Build()
 
+# Weekly chronotherapy: one pulse a day, weekdays only,
+# and only while the treatment lasts.
+
+# 1. Base clock, in hours.
+base = to_hours(
+    repressilator_clock("repressilator", alpha=100, n=3, delta=0.122, duration=1200, dt=0.5)
+)
+
+# 2. Divide the clock into a day pulse and a week pulse.
 daily = divide_clock(base, 12, "daily")
 weekly = divide_clock(daily, 7, "weekly", phase=5/7, hold=2)
+
+# 3. Treatment is an external enable signal.
 treatment = external("treatment", 0, 170)
 
-Y = when(and_(above(daily, 0.1),
-              and_(treatment, not_(above(weekly, 0.1)))),
-         name="Y")
+# 4. Fire only when the day pulse is high, treatment is on,
+#    and the week gate says it is not the weekend.
+Y = when(
+    and_(
+        above(daily, 0.1),
+        and_(treatment, not_(above(weekly, 0.1))),
+    ),
+    name="Y",
+)
 
-result = TemporalDesign(
-    Y, duration=170, unit="h",
-    organism=ORGANISM, parts=PARAMS).compile()
+# 5. Simulate the 170 h program and assemble the construct.
+result = TemporalDesign(Y, duration=170, unit="h", organism=ORGANISM, parts=PARAMS).compile()
 print(result.summary())
 \end{lstlisting}
 
@@ -857,15 +980,13 @@ The compiler maps the description onto parts in three steps. First, each conditi
 
 \begin{figure}[p]
 \centering
-\includegraphics[height=5.2cm]{assets/chrono_slice1.pdf}\\[2pt]
-\includegraphics[height=5.2cm]{assets/chrono_slice2.pdf}\\[2pt]
-\includegraphics[height=5.2cm]{assets/chrono_slice3.pdf}
+\includegraphics[width=0.76\textwidth]{assets/chrono_slice1.pdf}\\[2pt]
+\includegraphics[width=0.545\textwidth]{assets/chrono_slice2.pdf}\\[2pt]
+\includegraphics[width=0.80\textwidth]{assets/chrono_slice3.pdf}
 \caption{The compiled chronotherapy netlist, split into three rows: the repressilator and daily counter, the weekly counter, and the conditions.}
 \label{fig:pipeline}
-\end{figure}
 
-\begin{figure}[p]
-\centering
+\vspace{0.35cm}
 \begin{tikzpicture}
 \begin{axis}[
   width=15.5cm, height=4.2cm,
@@ -888,7 +1009,7 @@ The compiler maps the description onto parts in three steps. First, each conditi
 \legend{daily,weekly,treatment,$Y$}
 \end{axis}
 \end{tikzpicture}
-\caption{The program over one week.  the daily pulse only while treatment is on and the weekly gate is low.}
+\caption{The program over one week. The daily pulse is high only while treatment is on and the weekly gate is low.}
 \label{fig:chronotrace}
 \end{figure}
 

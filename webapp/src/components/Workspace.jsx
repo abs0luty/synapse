@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import EditorPanel from "./EditorPanel";
+import RunControls from "./RunControls";
+import Select from "./Select";
 import DesignView from "./DesignView";
 import SimulationView from "./SimulationView";
 import ConstructView from "./ConstructView";
@@ -36,11 +38,6 @@ export default function Workspace({
   examples,
   exampleId,
   onExample,
-  host,
-  hostNames,
-  onHost,
-  build,
-  onBuild,
   logs,
   status,
   elapsed,
@@ -55,15 +52,40 @@ export default function Workspace({
   selectedNode,
   onSelectedNode,
 }) {
-  const tabs = [
-    { id: "program", label: "Program" },
-    ...RESULT_TABS[mode],
-    { id: "library", label: "Library" },
-  ];
-  const effectiveTab = tab === "program" || tab === "library" || result ? tab : "program";
+  const tabs = [...RESULT_TABS[mode], { id: "library", label: "Library" }];
+  const effectiveTab = tab === "library" || result ? tab : "design";
+  const exampleGroups = examples.reduce((acc, example) => {
+    (acc[example.group] ||= []).push(example);
+    return acc;
+  }, {});
+  const exampleOptions = Object.entries(exampleGroups).flatMap(([group, entries]) =>
+    entries.map((example) => ({ value: example.id, label: example.label, group })),
+  );
   const [stateSpec, setStateSpec] = useState(result?.state_spec ?? null);
   const [liveMetrics, setLiveMetrics] = useState(null);
+  const [codeWidth, setCodeWidth] = useState(46);
+  const splitRef = useRef(null);
   useEffect(() => setLiveMetrics(null), [result]);
+
+  function beginResize(event) {
+    event.preventDefault();
+    const rect = splitRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const move = (pointer) => {
+      const percent = ((pointer.clientX - rect.left) / rect.width) * 100;
+      setCodeWidth(Math.min(68, Math.max(30, percent)));
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+  }
+
+  function nudgeResize(delta) {
+    setCodeWidth((current) => Math.min(68, Math.max(30, current + delta)));
+  }
 
   useEffect(() => {
     setStateSpec(result?.state_spec ?? null);
@@ -71,75 +93,112 @@ export default function Workspace({
 
   return (
     <section className="panel workspace-panel" aria-label="Workbench">
-      <nav className="workspace-tabs" role="tablist" aria-label="Workbench views">
-        <div className="tab-set">
-          {tabs.map((entry) => {
-            const disabled = entry.id !== "program" && entry.id !== "library" && !result;
-            return (
-              <button
-                key={entry.id}
-                type="button"
-                role="tab"
-                aria-selected={effectiveTab === entry.id}
-                className={effectiveTab === entry.id ? "active" : ""}
-                onClick={() => onTab(entry.id)}
-                disabled={disabled}
-              >
-                {entry.label}
-                {disabled ? <span className="tab-lock">run first</span> : null}
-              </button>
-            );
-          })}
+      <div className="workspace-topbar">
+        {result ? (
+          <nav className="workspace-tabs" role="tablist" aria-label="Artifact views">
+            <div className="tab-set">
+              {tabs.map((entry) => {
+                const disabled = (entry.id === "simulation" || entry.id === "construct") && !result;
+                return (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={effectiveTab === entry.id}
+                    className={effectiveTab === entry.id ? "active" : ""}
+                    onClick={() => onTab(entry.id)}
+                    disabled={disabled}
+                  >
+                    {entry.label}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        ) : null}
+        <div className="workspace-topbar-right">
+          <div className="workspace-example">
+            <Select
+              value={exampleId}
+              options={exampleOptions}
+              onChange={onExample}
+              ariaLabel="Example program"
+              className="select-example"
+            />
+          </div>
+          <RunControls status={status} elapsed={elapsed} onRun={onRun} />
         </div>
-        <span className="workspace-tab-meta">
-          {result ? result.organism : status === "running" ? "compiling" : "no artifact"}
-        </span>
-      </nav>
+      </div>
 
-      {effectiveTab === "library" ? (
-        <div className="workspace-body">
-          <LibraryView />
+      <div
+        className={result ? "workspace-split" : "workspace-single"}
+        ref={splitRef}
+        style={{ "--code-width": `${codeWidth}%` }}
+      >
+        <div className="workspace-code">
+          <EditorPanel code={code} onCode={onCode} logs={logs} />
         </div>
-      ) : effectiveTab === "program" ? (
-        <EditorPanel
-          code={code}
-          onCode={onCode}
-          examples={examples}
-          exampleId={exampleId}
-          onExample={onExample}
-          host={host}
-          hostNames={hostNames}
-          onHost={onHost}
-          build={build}
-          onBuild={onBuild}
-          logs={logs}
-          status={status}
-          elapsed={elapsed}
-          onRun={onRun}
+
+        {result ? (
+          <>
+            <div
+              className="workspace-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the program and artifact panes"
+          aria-valuemin={30}
+          aria-valuemax={68}
+          aria-valuenow={Math.round(codeWidth)}
+          tabIndex={0}
+          onPointerDown={beginResize}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") nudgeResize(-2);
+            if (event.key === "ArrowRight") nudgeResize(2);
+          }}
         />
-      ) : (
-        <div className="workspace-body">
-          <ResultBar result={result} stale={stale} liveMetrics={liveMetrics} />
-          {effectiveTab === "design" ? (
-            <DesignView
-              result={result}
-              stateSpec={stateSpec}
-              onStateSpec={setStateSpec}
-              selectedNode={selectedNode}
-              onSelectedNode={onSelectedNode}
-              onLiveMetrics={setLiveMetrics}
-            />
-          ) : null}
-          {effectiveTab === "simulation" ? <SimulationView result={result} /> : null}
-          {effectiveTab === "construct" ? (
-            <ConstructView
-              result={result}
-              selectedPart={selectedPart}
-              onSelectedPart={onSelectedPart}
-            />
-          ) : null}
-        </div>
-      )}
+
+        <div className="workspace-artifact">
+          {effectiveTab === "library" ? (
+            <div className="workspace-body">
+              <LibraryView />
+            </div>
+          ) : !result ? (
+            <div className="workspace-empty">
+              <p>
+                {status === "running"
+                  ? "Compiling the program."
+                  : status === "error"
+                    ? "The program did not compile. See the log."
+                    : "Run the program to build a design."}
+              </p>
+            </div>
+          ) : (
+            <div className="workspace-body">
+              <ResultBar result={result} stale={stale} liveMetrics={liveMetrics} />
+              {effectiveTab === "design" ? (
+                <DesignView
+                  result={result}
+                  stateSpec={stateSpec}
+                  onStateSpec={setStateSpec}
+                  selectedNode={selectedNode}
+                  onSelectedNode={onSelectedNode}
+                  onLiveMetrics={setLiveMetrics}
+                />
+              ) : null}
+              {effectiveTab === "simulation" ? <SimulationView result={result} /> : null}
+              {effectiveTab === "construct" ? (
+                <ConstructView
+                  result={result}
+                  selectedPart={selectedPart}
+                  onSelectedPart={onSelectedPart}
+                />
+              ) : null}
+            </div>
+          )}
+            </div>
+          </>
+        ) : null}
+      </div>
     </section>
   );
 }
