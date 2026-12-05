@@ -123,7 +123,7 @@
   \node[anchor=west,text=ink] at ([xshift=2.6cm,yshift=22.0cm]current page.south west) {\fontsize{48}{52}\selectfont\bfseries SYNAPSE};
   \node[anchor=west,text=accent,align=left,font=\sffamily\fontsize{15}{19}\selectfont] at ([xshift=2.6cm,yshift=19.9cm]current page.south west) {Synthetic Yield Network for\\Analog Programming and\\Sequence Engineering};
   \node[anchor=west] at ([xshift=2.6cm,yshift=16.4cm]current page.south west) {\href{https://abs0luty.github.io/synapse/}{\begingroup\setlength{\fboxsep}{7pt}\colorbox{ink}{\textcolor{white}{\sffamily\small Open the workbench \;\;$\rightarrow$}}\endgroup}};
-  \node at ([xshift=15.4cm,yshift=17.0cm]current page.south west) {\includegraphics[width=8.4cm]{prokaryote-cell-teal.png}};
+  \node at ([xshift=15.4cm,yshift=17.0cm]current page.south west) {\includegraphics[width=8.4cm]{assets/prokaryote-cell-teal.png}};
   \node[text=muted,font=\sffamily\scriptsize] at ([xshift=15.4cm,yshift=12.7cm]current page.south west) {E. coli K-12, the reference chassis};
   \draw[rule,line width=0.5pt] ([xshift=2.6cm,yshift=4.2cm]current page.south west) -- ([xshift=18.4cm,yshift=4.2cm]current page.south west);
   \node[anchor=west,text=ink,font=\sffamily\large] at ([xshift=2.6cm,yshift=3.2cm]current page.south west) {Adi Salimgereyev};
@@ -524,9 +524,9 @@ The first term is production. The Hill factor is close to one while $x_{i-1}$ is
   legend style={draw=none, fill=none, font=\sffamily\tiny, at={(0.5,1.08)}, anchor=south, legend columns=3},
   every axis plot/.append style={line width=1pt},
 ]
-\addplot[accent] table[x=t,y=LacI,col sep=comma]{repressor_traces.csv};
-\addplot[warm] table[x=t,y=TetR,col sep=comma]{repressor_traces.csv};
-\addplot[fail] table[x=t,y=cI,col sep=comma]{repressor_traces.csv};
+\addplot[accent] table[x=t,y=LacI,col sep=comma]{assets/repressor_traces.csv};
+\addplot[warm] table[x=t,y=TetR,col sep=comma]{assets/repressor_traces.csv};
+\addplot[fail] table[x=t,y=cI,col sep=comma]{assets/repressor_traces.csv};
 \legend{LacI,TetR,cI}
 \end{axis}
 \end{tikzpicture}
@@ -578,12 +578,12 @@ A clock can be divided with a binary counter. The first stage toggles on every c
     grid style={draw=rule,line width=0.3pt},
     ytick style={draw=none},
   ]
-  \addplot[fail,line width=1pt]   table[x=x,y=decode,col sep=comma] {divider_traces.csv};
-  \addplot[ink,line width=0.7pt]  table[x=x,y=q3,col sep=comma]     {divider_traces.csv};
-  \addplot[ink,line width=0.7pt]  table[x=x,y=q2,col sep=comma]     {divider_traces.csv};
-  \addplot[ink,line width=0.7pt]  table[x=x,y=q1,col sep=comma]     {divider_traces.csv};
-  \addplot[ink,line width=0.7pt]  table[x=x,y=q0,col sep=comma]     {divider_traces.csv};
-  \addplot[accent,line width=1pt] table[x=x,y=clock,col sep=comma]  {divider_traces.csv};
+  \addplot[fail,line width=1pt]   table[x=x,y=decode,col sep=comma] {assets/divider_traces.csv};
+  \addplot[ink,line width=0.7pt]  table[x=x,y=q3,col sep=comma]     {assets/divider_traces.csv};
+  \addplot[ink,line width=0.7pt]  table[x=x,y=q2,col sep=comma]     {assets/divider_traces.csv};
+  \addplot[ink,line width=0.7pt]  table[x=x,y=q1,col sep=comma]     {assets/divider_traces.csv};
+  \addplot[ink,line width=0.7pt]  table[x=x,y=q0,col sep=comma]     {assets/divider_traces.csv};
+  \addplot[accent,line width=1pt] table[x=x,y=clock,col sep=comma]  {assets/divider_traces.csv};
   \draw[dashed,warm] (axis cs:11.81,-0.62) -- (axis cs:11.81,5.88);
   \end{axis}
   \end{scope}
@@ -617,11 +617,11 @@ Different degrons therefore give the same repressilator a wider range of clock f
   label style={font=\sffamily\scriptsize,color=muted},
   axis lines=left,
 ]
-\addplot[accent,thick] table[col sep=comma,x=t,y=none] {clock_traces.csv};
+\addplot[accent,thick] table[col sep=comma,x=t,y=none] {assets/clock_traces.csv};
 \addlegendentry{none (150.5 min)}
-\addplot[warm,thick] table[col sep=comma,x=t,y=ssrA_LAA] {clock_traces.csv};
+\addplot[warm,thick] table[col sep=comma,x=t,y=ssrA_LAA] {assets/clock_traces.csv};
 \addlegendentry{ssrA-LAA (103.5 min)}
-\addplot[fail,thick] table[col sep=comma,x=t,y=LAA_LAA] {clock_traces.csv};
+\addplot[fail,thick] table[col sep=comma,x=t,y=LAA_LAA] {assets/clock_traces.csv};
 \addlegendentry{LAA-LAA (35.5 min)}
 \end{axis}
 \end{tikzpicture}
@@ -762,7 +762,7 @@ The model is a design-rule calculator, not a calibrated strain model. The parame
 
 \section{Example of usage}\label{sec:chrono}
 
-Say you want cells to fire a reporter at a certain time of day, but only on weekdays and only while a treatment is available. You describe that as a program: one pulse a day at a chosen phase, a divider for the week, and a treatment input. The compiler turns that description into a graph of repressors and a draft plasmid, so the parts and thresholds are written down in one place. It does not remove the biology: the parts still have to be characterised, the promoter and degradation assumptions still have to be checked, and the result is a design sketch, not a guaranteed circuit.
+Say you want cells to fire a reporter at a certain time of day, but only on weekdays and only while a treatment is available. You describe that as a program: one pulse a day at a chosen phase, a divider for the week, and a treatment input. The compiler turns that description into a graph of repressors and a draft plasmid, so the parts and thresholds are written down in one place.
 
 \begin{lstlisting}
 from synapse import *
@@ -785,13 +785,13 @@ result = TemporalDesign(
 print(result.summary())
 \end{lstlisting}
 
-The program never names a promoter or a gate. It names a clock, two counters and three conditions. The compiler maps the description onto parts in three steps. First, each condition becomes a promoter threshold: \texttt{above(daily, 0.1)} is a promoter whose $K$ is 0.1 in RPU, and \texttt{during(clock,s,e)} is a phase window. Second, the conditions are reduced to a NOT/AND netlist. Third, the netlist is assembled into cassettes on a backbone. Figure~\ref{fig:pipeline} shows the compiled graph for this program.
+The compiler maps the description onto parts in three steps. First, each condition becomes a promoter threshold: \texttt{above(daily, 0.1)} is a promoter whose $K$ is 0.1 in RPU, and \texttt{during(clock,s,e)} is a phase window. Second, the conditions are reduced to a NOT/AND netlist. Third, the netlist is assembled into cassettes on a backbone. Figure~\ref{fig:pipeline} shows the compiled graph for this program.
 
 \begin{figure}[p]
 \centering
-\includegraphics[height=5.2cm]{chrono_slice1.pdf}\\[2pt]
-\includegraphics[height=5.2cm]{chrono_slice2.pdf}\\[2pt]
-\includegraphics[height=5.2cm]{chrono_slice3.pdf}
+\includegraphics[height=5.2cm]{assets/chrono_slice1.pdf}\\[2pt]
+\includegraphics[height=5.2cm]{assets/chrono_slice2.pdf}\\[2pt]
+\includegraphics[height=5.2cm]{assets/chrono_slice3.pdf}
 \caption{The compiled chronotherapy netlist, split into three rows: the repressilator and daily counter, the weekly counter, and the conditions.}
 \label{fig:pipeline}
 \end{figure}
@@ -813,10 +813,10 @@ The program never names a promoter or a gate. It names a clock, two counters and
 ]
 \addplot[draw=none,fill=wash,forget plot] coordinates {(120,0)(168,0)(168,105)(120,105)} \closedcycle;
 \node[text=muted,font=\sffamily\tiny] at (axis cs:144,96) {weekend};
-\addplot[accent] table[col sep=comma,x=t,y=daily]{chrono_traces.csv};
-\addplot[muted] table[col sep=comma,x=t,y=weekly]{chrono_traces.csv};
-\addplot[warm,dashed] table[col sep=comma,x=t,y=treatment]{chrono_traces.csv};
-\addplot[fail,line width=1.4pt] table[col sep=comma,x=t,y=Y]{chrono_traces.csv};
+\addplot[accent] table[col sep=comma,x=t,y=daily]{assets/chrono_traces.csv};
+\addplot[muted] table[col sep=comma,x=t,y=weekly]{assets/chrono_traces.csv};
+\addplot[warm,dashed] table[col sep=comma,x=t,y=treatment]{assets/chrono_traces.csv};
+\addplot[fail,line width=1.4pt] table[col sep=comma,x=t,y=Y]{assets/chrono_traces.csv};
 \legend{daily,weekly,treatment,$Y$}
 \end{axis}
 \end{tikzpicture}
@@ -826,7 +826,7 @@ The program never names a promoter or a gate. It names a clock, two counters and
 
 The graph reads top to bottom, left to right within each row: three clock blocks and a condition block. Each box is a piece of DNA, and each arrow is a protein that turns the next piece on or off. The plasmid that carries it is in Figure~\ref{fig:construct}.
 
-One detail in that pipeline is the counter. The day register is four stages and decodes 12. The week register is three stages and decodes 7. Each simultaneous counter is allocated a disjoint slice of the 11-integrase library, but the decode/reset wiring is a design, not a validated cascade.
+One detail in that pipeline is the counter. The day register is four stages and decodes 12. The week register is three stages and decodes 7. Each simultaneous counter is allocated a disjoint slice of the 11-integrase library.
 
 \subsection{The construct}
 
@@ -835,7 +835,7 @@ Every design assembles into a backbone followed by cassettes. A cassette is prom
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{chronotherapy_plasmid_ui.png}
+\includegraphics[width=\textwidth]{assets/chronotherapy_plasmid_ui.png}
 \caption{The chronotherapy construct in the workbench. The map shows the backbone and cassettes; the panel lists the parts in this construct. The sequence is representative, not a validated build.}
 \label{fig:construct}
 \end{figure}
