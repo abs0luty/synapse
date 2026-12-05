@@ -2,8 +2,6 @@
 
 **Synthetic Yield Network for Analog Programming and Sequence Engineering**
 
-**Author:** Adi Salimgereyev
-
 ![SYNAPSE workbench](assets/chronotherapy_plasmid_ui.png)
 
 SYNAPSE is a browser-based genetic circuit workbench for Boolean logic, continuous analog computation, and clock-driven temporal programs. A circuit is written in ordinary Python. The workbench compiles it, simulates it, assembles a representative DNA construct, and renders the result as a gate or operation graph, a response surface, a time-domain trace, and an interactive sequence map.
