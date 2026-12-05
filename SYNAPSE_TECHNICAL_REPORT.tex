@@ -602,9 +602,7 @@ A clock can be divided with a binary counter. The first stage toggles on every c
 
 The tag is not only a way to remove a protein. In a clock, it sets the period. A degron is a short peptide tag on a protein. It works like an expiration sticker: the cell's protease machinery reads it and destroys the protein. ssrA is the standard tag, ClpX unfolds the tagged protein, and ClpP cuts it. The repressilator period depends on the degradation rate $\delta$. An ssrA tag raises $\delta$ from dilution to ClpXP turnover, and the period shortens. The simulator appends the tag to the clock CDS and measures the period from the ODE, so the tag is part of the clock, not a decoration on the output.
 
-The model gives 150.5 min untagged, 103.5 min with ssrA-LAA, and 35.5 min with LAA-LAA. The waveform changes shape as well as period: the fast tag makes the oscillation shorter and the peaks narrower. Figure~\ref{fig:degrons} shows the three traces on the same time axis.
-
-Two clocks in one cell are independent only if their protein and promoter families are orthogonal. The coincidence clock combines a 35.5 min LAA-LAA repressilator and a 103.5 min ssrA-LAA repressilator. It is high only when both traces are above 0.5 at the same time. The coincidence period is the least common multiple of the two periods. This is a phase-coincidence detector, not a third protein oscillator. A three-stage recombinase counter then divides the beats into a checkpoint. The biocontainment example fires a MazF toxin at the checkpoint when an authorization input is absent. The model does not simulate MazF biochemistry or cell death.
+Different degrons therefore give the same repressilator a wider range of clock frequencies: choosing the tag tunes the period without changing the oscillator. Figure~\ref{fig:degrons} shows the traces.
 
 \begin{figure}[!ht]
 \centering
@@ -764,7 +762,7 @@ The model is a design-rule calculator, not a calibrated strain model. The parame
 
 \section{Example of usage}\label{sec:chrono}
 
-Say you want cells to fire a reporter at a certain time of day, but only on weekdays and only while a treatment is available. You write that as a program: one pulse a day at a chosen phase, a second divider for the week, and a treatment input. You do not think about promoters, repressors or degradation. The compiler turns the description into a graph of orthogonal repressors, checks that it works, and assembles the DNA into a plasmid.
+Say you want cells to fire a reporter at a certain time of day, but only on weekdays and only while a treatment is available. You describe that as a program: one pulse a day at a chosen phase, a divider for the week, and a treatment input. The compiler turns that description into a graph of repressors and a draft plasmid, so the parts and thresholds are written down in one place. It does not remove the biology: the parts still have to be characterised, the promoter and degradation assumptions still have to be checked, and the result is a design sketch, not a guaranteed circuit.
 
 \begin{lstlisting}
 from synapse import *
@@ -787,7 +785,7 @@ result = TemporalDesign(
 print(result.summary())
 \end{lstlisting}
 
-The program never names a promoter or a gate. It names a clock, two counters and three conditions. The compiler does the rest in three steps. First, each condition becomes a promoter threshold: \texttt{above(daily, 0.1)} is a promoter whose $K$ is 0.1 in RPU, and \texttt{during(clock,s,e)} is a phase window. Second, the conditions are reduced to a NOT/AND netlist. Third, the netlist is assembled into cassettes on a backbone. Figure~\ref{fig:pipeline} shows the compiled graph for this program.
+The program never names a promoter or a gate. It names a clock, two counters and three conditions. The compiler maps the description onto parts in three steps. First, each condition becomes a promoter threshold: \texttt{above(daily, 0.1)} is a promoter whose $K$ is 0.1 in RPU, and \texttt{during(clock,s,e)} is a phase window. Second, the conditions are reduced to a NOT/AND netlist. Third, the netlist is assembled into cassettes on a backbone. Figure~\ref{fig:pipeline} shows the compiled graph for this program.
 
 \begin{figure}[p]
 \centering
@@ -837,8 +835,8 @@ Every design assembles into a backbone followed by cassettes. A cassette is prom
 
 \begin{figure}[H]
 \centering
-\includegraphics[height=12.0cm]{chronotherapy_plasmid.pdf}
-\caption{The chronotherapy construct. Part order and lengths are meaningful. The sequence is representative.}
+\includegraphics[width=\textwidth]{chronotherapy_plasmid_ui.png}
+\caption{The chronotherapy construct in the workbench. The map shows the backbone and cassettes; the panel lists the parts in this construct. The sequence is representative, not a validated build.}
 \label{fig:construct}
 \end{figure}
 

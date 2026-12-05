@@ -4,9 +4,12 @@
 
 **Author:** Adi Salimgereyev
 
+![SYNAPSE workbench](chronotherapy_plasmid_ui.png)
+
 SYNAPSE is a browser-based genetic circuit workbench for Boolean logic, continuous analog computation, and clock-driven temporal programs. A circuit is written in ordinary Python. The workbench compiles it, simulates it, assembles a representative DNA construct, and renders the result as a gate or operation graph, a response surface, a time-domain trace, and an interactive sequence map.
 
 **Live workbench:** https://abs0luty.github.io/synapse/
+**Technical report:** [SYNAPSE_TECHNICAL_REPORT.pdf](https://abs0luty.github.io/synapse/SYNAPSE_TECHNICAL_REPORT.pdf)
 
 ## Vision: a repressor-rich future
 
