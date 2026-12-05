@@ -90,7 +90,7 @@ export const TEMPORAL_EXAMPLES = [
     id: "weekday_chronotherapy",
     label: "Weekly chronotherapy · repressor clock",
     note:
-      "Untagged repressilator divided by 12 into a day clock and by 7 into a week clock. A promoter threshold reads the day pulse; the week pulse is held for two days to veto the weekend.",
+      "ssrA-LAA repressilator (~1.73 h) divided by 14 into a 24.15 h day and by 7 into a week clock. The extra 0.15 h per day adds about 1 h per week. A promoter threshold reads the day pulse; the week pulse is held for two days to veto the weekend.",
     mode: "temporal",
     group: "Clock programs",
     code: `${IMPORT}
@@ -101,14 +101,15 @@ PARAMS = Build()
 # Weekly chronotherapy: one pulse a day, weekdays only,
 # and only while the treatment lasts.
 
-# 1. Base clock. delta=0.122 tunes the default
-#    150.5 min repressilator to about 120.5 min (2 h).
+# 1. Base clock. The ssrA-LAA tag shortens the default
+#    150.5 min repressilator to about 103.5 min (1.73 h).
 base = to_hours(
-    repressilator_clock("repressilator", alpha=100, n=3, delta=0.122, duration=1200, dt=0.5)
+    repressilator_clock("repressilator", alpha=100, n=3, degradation="ssrA-LAA", duration=1200, dt=0.5)
 )
 
-# 2. Divide the clock into a day pulse and a week pulse.
-daily = divide_clock(base, 12, "daily")
+# 2. Divide by 14. This gives a 24.15 h day, so the day runs
+#    about 0.15 h long and the error adds to about 1 h per week.
+daily = divide_clock(base, 14, "daily")
 weekly = divide_clock(daily, 7, "weekly", phase=5/7, hold=2)
 
 # 3. Treatment is an external enable signal.
