@@ -4,7 +4,7 @@ import SignalStrip from "./SignalStrip";
 import { simulateState, stateMetrics } from "../lib/state";
 import { evaluateAnalog } from "../lib/analog";
 import { LIBRARY } from "../lib/library";
-import { tuneTemporalSimulation } from "../lib/temporal";
+import { clockPhase, tuneTemporalSimulation } from "../lib/temporal";
 
 const ARITHMETIC = new Set(["add", "sub", "mul", "div", "ratio", "gain"]);
 const LIB_BY_ID = Object.fromEntries(LIBRARY.map((entry) => [entry.id, entry]));
@@ -1002,7 +1002,7 @@ function StateDesignView({ result, graph, sim, stateSpec, onStateSpec, selectedN
     if (!sim || !playing) return undefined;
     const id = window.setInterval(() => {
       setPlayhead((current) => (current + 4) % sim.time.length);
-    }, 70);
+    }, 90);
     return () => window.clearInterval(id);
   }, [playing, sim]);
 
@@ -1299,12 +1299,12 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
     onLiveMetrics?.(hasTuning ? tuned.metrics : null);
   }, [hasTuning, tuned, onLiveMetrics]);
   useEffect(() => () => onLiveMetrics?.(null), [onLiveMetrics]);
-  const playStep = Math.max(4, Math.ceil(sim.time.length / 140));
+  const playStep = Math.max(4, Math.ceil(sim.time.length / 150));
   useEffect(() => {
     if (!playing || !sim) return undefined;
     const id = window.setInterval(() => {
       setPlayhead((current) => (current + playStep) % sim.time.length);
-    }, 70);
+    }, 90);
     return () => window.clearInterval(id);
   }, [playing, sim, playStep]);
   useEffect(() => {
@@ -1331,10 +1331,13 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
     setOverrides((current) => {
       const next = { ...current };
       for (const name of names) {
+        const current = next[name] || {};
+        const retune = name === resettableClock.name ? winterPhase : 0;
         next[name] = {
-          ...(next[name] || {}),
+          ...current,
           reset: time,
-          retune: name === resettableClock.name ? winterPhase : 0,
+          retune,
+          resets: [...(current.resets || []), { time, retune }],
         };
       }
       return next;
@@ -1348,7 +1351,7 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
     else if (node.kind === "counter") {
       const parent = clocks.find((entry) => entry.name === node.parentLabel);
       if (parent) {
-        nodeValues[node.id] = Math.floor(sim.time[index] / parent.period + 1e-9) % node.modulus;
+        nodeValues[node.id] = Math.floor(clockPhase(parent, sim.time[index]) * node.modulus + 1e-9) % node.modulus;
       }
     } else if (node.kind === "register") {
       const headerId = node.id.split(":")[0];
@@ -1357,10 +1360,7 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
       const parent = clocks.find((entry) => entry.name === clockData?.parent);
       if (clockData && parent) {
         const modulus = clockData.factor || 2;
-        const reset = clockData.reset !== null && clockData.reset !== undefined && sim.time[index] >= clockData.reset;
-        const phase = reset && clockData.retune !== null && clockData.retune !== undefined
-          ? (clockData.retune + (sim.time[index] - clockData.reset) / clockData.period) % 1
-          : ((((reset ? sim.time[index] - clockData.reset : sim.time[index]) / clockData.period) + clockData.phase) % 1);
+        const phase = clockPhase(clockData, sim.time[index]);
         const count = Math.floor(phase * modulus + 1e-9) % modulus;
         if (node.id.includes(":state")) {
           const bitIndex = Number(node.id.match(/:bit(\d+):state/)?.[1] || 0);
@@ -1377,7 +1377,7 @@ function TemporalDesignView({ result, graph, selectedNode, onSelectedNode, onLiv
       const clockData = clocks.find((entry) => entry.name === clockNode?.label);
       if (clockData) {
         const offset = { LacI: 0, TetR: 1 / 3, cI: 2 / 3 }[node.label] ?? 0;
-        const phase = ((sim.time[index] / clockData.period) + clockData.phase + offset) % 1;
+        const phase = (clockPhase(clockData, sim.time[index]) + offset) % 1;
         if (clockData.family === "coincidence") {
           nodeValues[node.id] = sim.series[`clock:${clockData.name}`]?.[index] ?? 0;
         } else if (clockData.kind === "trace" && clockData.trace?.length) {

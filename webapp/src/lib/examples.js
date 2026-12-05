@@ -152,6 +152,8 @@ day = divide_clock(base, 14, "winter_day")
 month = recombinase_counter_clock(day, "winter_month", stages=5)
 
 # 3. Seasonal clock, high for three months, plus a reset input.
+#    The workbench "Inject inducer" button adds a reset event at the
+#    current simulation time, so the calendar can be restarted live.
 season = divide_clock(month, 4, "season", phase=0.25, hold=3)
 winter = reset_clock(season, 0, "winter")
 

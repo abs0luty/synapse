@@ -1,3 +1,24 @@
+function resetEvent(clock, t) {
+  const events = Array.isArray(clock.resets)
+    ? clock.resets.filter((event) => event.time <= t)
+    : [];
+  if (events.length) return events[events.length - 1];
+  if (clock.reset !== null && clock.reset !== undefined && t >= clock.reset) {
+    return { time: clock.reset, retune: clock.retune };
+  }
+  return null;
+}
+
+export function clockPhase(clock, t) {
+  const event = resetEvent(clock, t);
+  if (event) {
+    return event.retune !== null && event.retune !== undefined
+      ? (event.retune + (t - event.time) / clock.period) % 1
+      : (((t - event.time) / clock.period) + clock.phase) % 1;
+  }
+  return ((t / clock.period) + clock.phase) % 1;
+}
+
 function clockValue(clock, t, byName) {
   if (clock.family === "coincidence" && clock.dependencies?.length) {
     const deps = clock.dependencies.map((name) => byName[name]).filter(Boolean);
@@ -8,10 +29,7 @@ function clockValue(clock, t, byName) {
         : 0;
     }
   }
-  const reset = clock.reset !== null && clock.reset !== undefined && t >= clock.reset;
-  const phase = reset && clock.retune !== null && clock.retune !== undefined
-    ? (clock.retune + (t - clock.reset) / clock.period) % 1
-    : ((((reset ? t - clock.reset : t) / clock.period) + clock.phase) % 1);
+  const phase = clockPhase(clock, t);
   if (clock.kind === "pulse") return phase < clock.width / clock.period ? clock.amplitude : 0;
   if (clock.kind === "trace" && clock.trace?.length) {
     const u = phase * clock.trace.length;
@@ -41,7 +59,7 @@ function conditionEvaluator(result, byName) {
         return clock ? clockValue(clock, t, byName) >= params[0] * clock.amplitude : false;
       case "phase": {
         if (!clock) return false;
-        const phase = ((t / clock.period) + clock.phase) % 1;
+        const phase = clockPhase(clock, t);
         return phase >= params[0] && phase < params[1];
       }
       case "external":
