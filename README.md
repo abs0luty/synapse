@@ -12,6 +12,36 @@ SYNAPSE is a browser-based genetic circuit workbench for Boolean logic, continuo
 
 **Technical report:** [SYNAPSE_TECHNICAL_REPORT.pdf](https://abs0luty.github.io/synapse/SYNAPSE_TECHNICAL_REPORT.pdf)
 
+## What it does
+
+- **Boolean logic.** Search for a NOR/NOT network that matches a truth table, simulate it as a gene network, and assemble the gates into DNA.
+- **Analog computation.** Compose continuous operations — weighted addition, subtraction, multiplication, division, ratio, gain, Hill threshold, band-pass, logarithm, power law, and exponential — and inspect response curves and two-input surfaces.
+- **Temporal / clock logic.** Drive phase windows, level thresholds and absolute-time conditions from sine, pulse, sampled (`trace_clock`), simulated repressilator (`repressilator_clock`), or divided counter (`divide_clock`) clocks, compose them with AND/OR/NOT, and visualize the resulting schedule and reporter waveform. The weekday chronotherapy example uses level thresholds (`above`) with a Cello gate K, not phase windows.
+- **State and memory.** Build feedback networks with pulse inputs, simulate set/reset trajectories, and inspect whether a state is retained after the input is removed.
+- **Six chassis.** Plan a construct against *E. coli* K-12, *B. subtilis* 168, *P. putida* KT2440, *C. glutamicum* ATCC 13032, *V. natriegens* ATCC 14048, or *L. lactis* MG1363.
+- **Build parameters.** Choose promoter strength, RBS strength, terminator, and backbone copy number; the assembler reflects those choices in the construct.
+- **Construct inspection.** Use SeqViz linear and circular views; click any annotation to open its details in place; copy the full construct as FASTA.
+- **Part library.** Inspect typed promoters, RBSs, terminators, reporters, sensors, gates, clock modules and degradation tags with sequence, host, medium, temperature, K/n and a registry/design/representative status.
+
+The site opens with a short animated main page on the biology (sensors, repression gates, clock phase checks, promoter thresholds, and compilation), then hands off to a single workbench with one tab switcher: **Program**, then the compiled artifact’s sections (**Design**, **Simulation** for Boolean, and **Construct**), plus a standalone **Library** tab. In a temporal design, the compiled circuit graph shows the repressilator proteins, every counter bit input/state, decode, reset and carry node, the conditions, and the reporter; analog input values and state inputs are editable directly in the graph.
+
+The shipped examples are deliberately few and complex: a bistable toggle memory, a 4-bit + 4-bit ripple-carry binary adder with one reporter per result bit, a weekly chronotherapy program driven by an untagged repressilator (day/week counters, promoter-level thresholds, a weekend veto, and an external enable signal), a biocontainment deadman switch (two degron-tuned repressilators → coincidence beat → three-stage recombinase counter → MazF kill output), and a three-input metabolite safety window (band-pass + cofactor threshold + toxin veto). State and adder inputs are editable directly on the computation graph; changes re-simulate immediately.
+
+---
+
+## Vision: a repressor-rich future
+
+The long-term vision is a genetic-circuit design space with hundreds to thousands of orthogonal repressors, not the handful of characterized parts used today. The TetR family shows the scale: genomic mining of 73 TetR homologs yielded 16 orthogonal repressor:promoter pairs with minimal cross-talk in *E. coli* — including TetR, PhlF, SrpR, AmtR, and QacR — and the authors estimated a ceiling of roughly 130 helix-turn-helix repressors ([Stanton et al., 2014](https://doi.org/10.1038/nchembio.1411)). The characterized set is distributed as the [iGEM TetR Orthologs Collection](https://parts.igem.org/Part:BBa_J428017).
+
+- **Natural orthologs.** The 16-pair set is a validated starting library; more genomes can add members, but each new pair needs its operator and cross-reactivity measured.
+- **Engineered specificity.** DNA-binding-domain and operator variants can extend the set; every variant must be screened against the existing library, so a computational prediction is not yet an orthogonal part.
+- **RNA regulators.** Toehold switches reached 26 validated orthogonal switches from an in silico library of 144 ([Green et al., 2014](https://doi.org/10.1016/j.cell.2014.10.002)); STARs add small RNA activators ([Chappell et al., 2015](https://doi.org/10.1038/nchembio.1750)).
+- **CRISPRi.** dCas9 with guide RNAs could in principle address thousands of targets ([Qi et al., 2013](https://doi.org/10.1016/j.cell.2013.02.022)), but the shared dCas9 pool limits multiplexing: 30 orthogonal sgRNA gates were characterized, and dynamic range fell below 10-fold after about 15 sgRNAs in one cell ([Zhang & Voigt, 2018](https://doi.org/10.1093/nar/gky884)).
+
+The bottleneck is measurement, not sequence space. SYNAPSE is the layer that turns a characterized library into circuits; the current build is deliberately small. The vision is a future library of hundreds to thousands of orthogonal repressors, with orthogonality, burden, and resource models growing alongside it.
+
+---
+
 ## Quick start
 
 ```bash
@@ -144,32 +174,6 @@ Pass it to `Designer(..., parts=PARAMS)`, `AnalogDesign(..., parts=PARAMS)`, or 
 | *L. lactis* MG1363 | positive | 35.4 | 40 | 30 | pWV01 / pSH71 | 6 |
 
 GC values are genome-level values. Doubling times are typical laboratory planning values; medium, temperature, and strain history shift them. The TF subsets are conservative planning constraints, not measured part-performance claims.
-
----
-
-## Repository map
-
-```
-waveform_project/
-  webapp/
-    src/                 React workbench
-      App.jsx            application state and worker lifecycle
-      components/        Program editor, workspace tabs, plots, construct view
-      lib/               Examples, chassis profiles, formatting, part colors
-      styles.css         Workbench design system
-    public/
-      synapse.py         Python compiler, simulators, DNA assembler
-      worker.js          Pyodide Web Worker
-    index.html
-    package.json
-  assets/                Report figures and trace data
-  model/                 Physical model scripts and requirements
-  circuit_lib/           Earlier standalone temporal model and examples
-  results_model/         Earlier model figures and summary.json
-  SYNAPSE_TECHNICAL_REPORT.pdf
-```
-
-The React application supersedes the earlier static `app.js` page. The Python core remains a plain module and can be imported and tested without the browser.
 
 ---
 
