@@ -949,14 +949,15 @@ PARAMS = Build()
 # Weekly chronotherapy: one pulse a day, weekdays only,
 # and only while the treatment lasts.
 
-# 1. Base clock. delta=0.122 tunes the default
-#    150.5 min repressilator to about 120.5 min (2 h).
+# 1. Base clock. The ssrA-LAA tag shortens the default
+#    150.5 min repressilator to about 103.5 min (1.73 h).
 base = to_hours(
-    repressilator_clock("repressilator", alpha=100, n=3, delta=0.122, duration=1200, dt=0.5)
+    repressilator_clock("repressilator", alpha=100, n=3, degradation="ssrA-LAA", duration=1200, dt=0.5)
 )
 
-# 2. Divide the clock into a day pulse and a week pulse.
-daily = divide_clock(base, 12, "daily")
+# 2. Divide by 14. This gives a 24.15 h day, so each day is
+#    about 0.15 h long and the error adds to about 1 h per week.
+daily = divide_clock(base, 14, "daily")
 weekly = divide_clock(daily, 7, "weekly", phase=5/7, hold=2)
 
 # 3. Treatment is an external enable signal.
@@ -1016,7 +1017,7 @@ The compiler maps the description onto parts in three steps. First, each conditi
 
 The graph reads top to bottom, left to right within each row: three clock blocks and a condition block. Each box is a piece of DNA, and each arrow is a protein that turns the next piece on or off. The plasmid that carries it is in Figure~\ref{fig:construct}.
 
-One detail in that pipeline is the counter. The day register is four stages and decodes 12. The week register is three stages and decodes 7. Each simultaneous counter is allocated a disjoint slice of the 11-integrase library.
+One detail in that pipeline is the counter. The day register is four stages and decodes 14. The week register is three stages and decodes 7. Each simultaneous counter is allocated a disjoint slice of the 11-integrase library.
 
 \subsection{The construct}
 
