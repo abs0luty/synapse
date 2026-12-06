@@ -64,8 +64,8 @@ export default function NetworkGraph({ nodes, edges, selected, onSelect, onNodeC
     const rows = Math.max(...Object.values(groups).map((group) => group.length), 1);
     const nodeW = 142;
     const nodeH = 48;
-    const gapX = 56;
-    const gapY = 18;
+    const gapX = 84;
+    const gapY = 26;
     const width = 48 + (maxColumn + 1) * (nodeW + gapX);
     const height = 44 + rows * (nodeH + gapY);
     const positions = {};
@@ -99,17 +99,154 @@ export default function NetworkGraph({ nodes, edges, selected, onSelect, onNodeC
         current.maxY = Math.max(current.maxY, pos.y + nodeH);
       }
     }
-    const groupBoxes = [...groupMap.values()].map((box) => ({
-      ...box,
-      x: box.minX - 10,
-      y: box.minY - 27,
-      width: box.maxX - box.minX + 20,
-      height: box.maxY - box.minY + 35,
-    }));
+    const nodeById = Object.fromEntries(nodes.map((node) => [node.id, node]));
+    const loopGroups = new Set();
+    for (const edge of edges) {
+      const a = positions[edge.from];
+      const b = positions[edge.to];
+      if (!a || !b) continue;
+      const colA = Math.round((a.x - 24) / (nodeW + gapX));
+      const colB = Math.round((b.x - 24) / (nodeW + gapX));
+      if (colA !== colB) continue;
+      const group = nodeById[edge.from]?.group;
+      if (group && group === nodeById[edge.to]?.group) loopGroups.add(group);
+    }
+    const groupBoxes = [...groupMap.values()].map((box) => {
+      const padRight = loopGroups.has(box.key) ? 52 : 10;
+      return {
+        ...box,
+        x: box.minX - 10,
+        y: box.minY - 27,
+        width: box.maxX - box.minX + 10 + padRight,
+        height: box.maxY - box.minY + 35,
+      };
+    });
     return { positions, width, height, nodeW, nodeH, gapX, groupBoxes };
   }, [nodes, edges, layout]);
 
   const byId = useMemo(() => Object.fromEntries(nodes.map((node) => [node.id, node])), [nodes]);
+
+  const edgeGeometry = useMemo(() => {
+    const positions = layoutData.positions;
+    const columnOf = (pos) => Math.round((pos.x - 24) / (layoutData.nodeW + layoutData.gapX));
+    const items = [];
+    edges.forEach((edge, index) => {
+      const a = positions[edge.from];
+      const b = positions[edge.to];
+      if (!a || !b) return;
+      const columnA = columnOf(a);
+      const columnB = columnOf(b);
+      items.push({
+        edge,
+        index,
+        a,
+        b,
+        columnA,
+        columnB,
+        sameColumn: columnA === columnB,
+        adjacent: Math.abs(columnA - columnB) === 1,
+      });
+    });
+
+    // Same-column edges nest inside each other; give each its own bulge so they never share a lane.
+    const byColumn = new Map();
+    for (const item of items) {
+      if (!item.sameColumn) continue;
+      const list = byColumn.get(item.columnA) || [];
+      list.push(item);
+      byColumn.set(item.columnA, list);
+    }
+    for (const list of byColumn.values()) {
+      list.sort((u, v) => Math.abs(u.b.y - u.a.y) - Math.abs(v.b.y - v.a.y));
+      list.forEach((item, rank) => {
+        item.offset = 14 + Math.min(22, rank * 11);
+      });
+    }
+
+    // Adjacent-column edges get a channel of their own in the gap, past the loop lanes.
+    const pairTotals = new Map();
+    for (const item of items) {
+      if (item.sameColumn || !item.adjacent || item.columnB < item.columnA) continue;
+      const key = `${item.columnA}:${item.columnB}`;
+      pairTotals.set(key, (pairTotals.get(key) || 0) + 1);
+    }
+    const pairSeen = new Map();
+    for (const item of items) {
+      if (item.sameColumn || !item.adjacent || item.columnB < item.columnA) continue;
+      const key = `${item.columnA}:${item.columnB}`;
+      const seen = pairSeen.get(key) || 0;
+      const total = pairTotals.get(key) || 1;
+      item.channel = (seen - (total - 1) / 2) * 12;
+      pairSeen.set(key, seen + 1);
+    }
+
+    const usedLanes = [];
+    const laneConflicts = (y, startX, endX) =>
+      usedLanes.some(
+        (lane) =>
+          Math.abs(lane.y - y) < 9 &&
+          Math.min(startX, endX) < lane.hi + 6 &&
+          Math.max(startX, endX) > lane.lo - 6,
+      );
+
+    return items.map((item) => {
+      const { edge, a, b, columnA, columnB, sameColumn, adjacent } = item;
+      const x0 = a.x + layoutData.nodeW;
+      const y0 = a.y + layoutData.nodeH / 2;
+      const x1 = sameColumn ? b.x + layoutData.nodeW : b.x;
+      const y1 = b.y + layoutData.nodeH / 2;
+      const dx = sameColumn ? item.offset ?? 34 : Math.max(30, (x1 - x0) * 0.55);
+      const leftward = columnB < columnA;
+      let path;
+      if (sameColumn) {
+        const laneX = x0 + dx;
+        path =
+          y0 === y1
+            ? `M${x0} ${y0} L${x1} ${y1}`
+            : `M${x0} ${y0} L${laneX} ${y0} L${laneX} ${y1} L${x1} ${y1}`;
+      } else if (adjacent && !leftward) {
+        const midX = x0 + layoutData.gapX * 0.55 + (item.channel ?? 0);
+        path =
+          y0 === y1
+            ? `M${x0} ${y0} L${x1} ${y1}`
+            : `M${x0} ${y0} L${midX} ${y0} L${midX} ${y1} L${x1} ${y1}`;
+      } else {
+        // Long and leftward edges route through a free lane so they are not hidden under cards.
+        const sourceX = leftward ? a.x : a.x + layoutData.nodeW;
+        const startX = leftward ? a.x - 14 : a.x + layoutData.nodeW + 14;
+        const endX = leftward ? b.x + layoutData.nodeW + 14 : b.x - 14;
+        const targetX = leftward ? b.x + layoutData.nodeW : b.x;
+        const lo = Math.min(columnA, columnB);
+        const hi = Math.max(columnA, columnB);
+        const obstacles = Object.values(positions)
+          .filter((pos) => {
+            const column = columnOf(pos);
+            return column > lo && column < hi;
+          })
+          .map((pos) => ({ x: pos.x, y: pos.y, w: layoutData.nodeW, h: layoutData.nodeH }));
+        const targetY = (y0 + y1) / 2;
+        const candidates = [8, layoutData.height - 8];
+        for (const rect of obstacles) {
+          candidates.push(rect.y - 8, rect.y - 14, rect.y + rect.h + 8, rect.y + rect.h + 14);
+        }
+        const free = candidates
+          .filter(
+            (y) =>
+              y > 4 &&
+              y < layoutData.height - 4 &&
+              obstacles.every((rect) => y <= rect.y - 4 || y >= rect.y + rect.h + 4),
+          )
+          .sort((u, v) => Math.abs(u - targetY) - Math.abs(v - targetY));
+        let laneY = free.find((y) => !laneConflicts(y, startX, endX));
+        if (laneY === undefined) laneY = free[0];
+        if (laneY === undefined) laneY = targetY < layoutData.height / 2 ? 8 : layoutData.height - 8;
+        usedLanes.push({ y: laneY, lo: Math.min(startX, endX), hi: Math.max(startX, endX) });
+        path = `M${sourceX} ${y0} L${startX} ${y0} L${startX} ${laneY} L${endX} ${laneY} L${endX} ${y1} L${targetX} ${y1}`;
+      }
+      const registerEdge = edge.kind === "register" && !edge.sign;
+      return { key: `${edge.from}-${edge.to}-${item.index}`, edge, path, registerEdge };
+    });
+  }, [edges, layoutData]);
 
   return (
     <div className="network-wrap" ref={wrapRef}>
@@ -173,74 +310,27 @@ export default function NetworkGraph({ nodes, edges, selected, onSelect, onNodeC
             </text>
           </g>
         ))}
-        {edges.map((edge, edgeIndex) => {
-          const a = layoutData.positions[edge.from];
-          const b = layoutData.positions[edge.to];
-          if (!a || !b) return null;
-          const columnOf = (pos) => Math.round((pos.x - 24) / (layoutData.nodeW + layoutData.gapX));
-          const columnA = columnOf(a);
-          const columnB = columnOf(b);
-          const sameColumn = columnA === columnB;
-          const adjacent = Math.abs(columnA - columnB) === 1;
-          const x0 = a.x + layoutData.nodeW;
-          const y0 = a.y + layoutData.nodeH / 2;
-          const x1 = sameColumn ? b.x + layoutData.nodeW : b.x;
-          const y1 = b.y + layoutData.nodeH / 2;
-          const dx = sameColumn ? 34 : Math.max(30, (x1 - x0) * 0.55);
-          let path;
-          const leftward = columnB < columnA;
-          if (sameColumn) {
-            path = `M${x0} ${y0} C${x0 + dx} ${y0}, ${x1 + dx} ${y1}, ${x1} ${y1}`;
-          } else if (adjacent && !leftward) {
-            path = `M${x0} ${y0} C${x0 + dx} ${y0}, ${x1 - dx} ${y1}, ${x1} ${y1}`;
-          } else {
-            // Long and leftward edges route through a free lane so they are not hidden under cards.
-            const sourceX = leftward ? a.x : a.x + layoutData.nodeW;
-            const startX = leftward ? a.x - 14 : a.x + layoutData.nodeW + 14;
-            const endX = leftward ? b.x + layoutData.nodeW + 14 : b.x - 14;
-            const targetX = leftward ? b.x + layoutData.nodeW : b.x;
-            const lo = Math.min(columnA, columnB);
-            const hi = Math.max(columnA, columnB);
-            const obstacles = Object.values(layoutData.positions)
-              .filter((pos) => {
-                const column = columnOf(pos);
-                return column > lo && column < hi;
-              })
-              .map((pos) => ({ x: pos.x, y: pos.y, w: layoutData.nodeW, h: layoutData.nodeH }));
-            const targetY = (y0 + y1) / 2;
-            const candidates = [8, layoutData.height - 8];
-            for (const rect of obstacles) {
-              candidates.push(rect.y - 8, rect.y + rect.h + 8);
+        {edgeGeometry.map(({ key, edge, path, registerEdge }) => (
+          <path
+            key={key}
+            d={path}
+            fill="none"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            stroke={
+              registerEdge
+                ? COLORS.register
+                : edge.sign === "+"
+                  ? COLORS.activation
+                  : edge.sign === "-"
+                    ? COLORS.repression
+                    : "#7d8b91"
             }
-            const free = candidates
-              .filter((y) => y > 4 && y < layoutData.height - 4 && obstacles.every((rect) => y <= rect.y - 4 || y >= rect.y + rect.h + 4))
-              .sort((u, v) => Math.abs(u - targetY) - Math.abs(v - targetY));
-            const laneY = free[0] ?? (targetY < layoutData.height / 2 ? 8 : layoutData.height - 8);
-            path = `M${sourceX} ${y0} L${startX} ${y0} L${startX} ${laneY} L${endX} ${laneY} L${endX} ${y1} L${targetX} ${y1}`;
-          }
-          const registerEdge = edge.kind === "register" && !edge.sign;
-          return (
-            <path
-              key={`${edge.from}-${edge.to}-${edgeIndex}`}
-              d={path}
-              fill="none"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              stroke={
-                registerEdge
-                  ? COLORS.register
-                  : edge.sign === "+"
-                    ? COLORS.activation
-                    : edge.sign === "-"
-                      ? COLORS.repression
-                      : "#7d8b91"
-              }
-              strokeWidth={registerEdge ? "1.7" : "1.2"}
-              strokeDasharray={edge.sign === "-" ? "4 3" : undefined}
-              markerEnd={registerEdge ? "url(#synapse-arrow-register)" : "url(#synapse-arrow)"}
-            />
-          );
-        })}
+            strokeWidth={registerEdge ? "1.7" : "1.2"}
+            strokeDasharray={edge.sign === "-" ? "4 3" : undefined}
+            markerEnd={registerEdge ? "url(#synapse-arrow-register)" : "url(#synapse-arrow)"}
+          />
+        ))}
         {nodes.map((node) => {
           const pos = layoutData.positions[node.id];
           if (!pos) return null;
