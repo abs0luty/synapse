@@ -109,6 +109,7 @@ class AdderResult:
     build: dict
     bits: int
     inputs: list[str]
+    input_details: list[dict]
     outputs: list[dict]
     full_adders: list[dict]
     gates: list[dict]
@@ -121,9 +122,11 @@ class AdderResult:
             [
                 f"mode=adder host={self.organism} {self.bits}-bit + {self.bits}-bit",
                 f"outputs={', '.join(o['name'] for o in self.outputs)} gates={len(self.gates)} reporters={len(self.outputs)}",
-                f"DNA={len(self.dna)} bp GC={gc(self.dna):.1f}%",
             ]
         )
+
+    def construct_summary(self) -> str:
+        return f"DNA={len(self.dna)} bp GC={gc(self.dna):.1f}% parts={len(self.parts)}"
 
     def to_dict(self) -> dict:
         return {
@@ -133,6 +136,7 @@ class AdderResult:
             "build": self.build,
             "bits": self.bits,
             "inputs": self.inputs,
+            "input_details": self.input_details,
             "outputs": self.outputs,
             "full_adders": self.full_adders,
             "gates": self.gates,
@@ -150,6 +154,8 @@ class AdderDesign:
     organism: str = "E. coli K-12"
     parts: dict | Build | None = None
     name: str = "adder"
+    inputs: list | None = None
+    reporters: list | None = None
 
     def compile(self) -> AdderResult:
         """Build the ripple-carry network and assemble the adder construct."""
@@ -159,24 +165,73 @@ class AdderDesign:
             raise ValueError(f"unknown organism '{self.organism}'; choose from {HOST_NAMES}")
         host = HOSTS[self.organism]
         build = _resolve_build(host, self.parts)
-        inputs = [
-            *[f"A{i}" for i in range(self.bits)],
-            *[f"B{i}" for i in range(self.bits)],
-        ]
+
+        if self.inputs is None:
+            input_specs = [
+                inducer(f"A{i}")
+                for i in range(self.bits)
+            ] + [
+                inducer(f"B{i}")
+                for i in range(self.bits)
+            ]
+        else:
+            input_specs = [
+                item if isinstance(item, Inducer) else inducer(item)
+                for item in self.inputs
+            ]
+            if len(input_specs) != 2 * self.bits:
+                raise ValueError(f"a {self.bits}-bit adder needs {2 * self.bits} inputs")
+        inputs = [spec.name for spec in input_specs]
+        if len(set(inputs)) != len(inputs):
+            raise ValueError("adder input names must be unique")
+
+        if self.reporters is None:
+            reporter_specs = [
+                reporter(f"S{i}", list(REPORTERS)[i % len(REPORTERS)])
+                for i in range(self.bits + 1)
+            ]
+        else:
+            reporter_specs = [
+                item if isinstance(item, Reporter) else reporter(f"S{i}", item)
+                for i, item in enumerate(self.reporters)
+            ]
+            if len(reporter_specs) != self.bits + 1:
+                raise ValueError(f"a {self.bits}-bit adder needs {self.bits + 1} reporters")
+
         builder = LogicBuilder(inputs)
         carry = None
         outputs: list[dict] = []
         full_adders: list[dict] = []
         for i in range(self.bits):
-            a, b = f"A{i}", f"B{i}"
+            a, b = inputs[i], inputs[self.bits + i]
             total, carry = builder.full_adder(a, b, carry)
-            outputs.append({"name": f"S{i}", "wire": total, "bit": i, "reporter": list(REPORTERS)[i % len(REPORTERS)]})
-            full_adders.append({"bit": i, "a": a, "b": b, "carry_in": f"C{i}", "sum": f"S{i}", "carry_out": f"C{i + 1}"})
-        outputs.append({"name": f"S{self.bits}", "wire": carry, "bit": self.bits, "reporter": list(REPORTERS)[self.bits % len(REPORTERS)]})
+            spec = reporter_specs[i]
+            entry = REPORTERS[spec.protein]
+            outputs.append({
+                "name": spec.name,
+                "wire": total,
+                "bit": i,
+                "reporter": spec.protein,
+                "reporter_label": entry["label"],
+                "reporter_kind": entry["kind"],
+            })
+            full_adders.append({"bit": i, "a": a, "b": b, "carry_in": f"C{i}", "sum": spec.name, "carry_out": f"C{i + 1}"})
+        spec = reporter_specs[self.bits]
+        entry = REPORTERS[spec.protein]
+        outputs.append({
+            "name": spec.name,
+            "wire": carry,
+            "bit": self.bits,
+            "reporter": spec.protein,
+            "reporter_label": entry["label"],
+            "reporter_kind": entry["kind"],
+        })
         dna, parts = assemble_adder(inputs, builder.gates, outputs, host, build)
         logs = [
             f"host={self.organism} ({host['gram']}, GC {host['gc']}%)",
             f"parts: promoter={build['promoter']} rbs={build['rbs_choice']} term={build['terminator']} backbone={build['backbone_choice']}",
+            f"inputs: {', '.join(f'{spec.name}={spec.molecule}' for spec in input_specs)}",
+            f"reporters: {', '.join(f'{spec.name}={spec.protein}' for spec in reporter_specs)}",
             f"{self.bits}-bit ripple-carry adder: {len(builder.gates)} logic gates, {len(outputs)} result bits",
             f"assembled {len(dna)} bp from {len(parts)} parts; GC={gc(dna):.1f}%",
         ]
@@ -186,6 +241,10 @@ class AdderDesign:
             build=build,
             bits=self.bits,
             inputs=inputs,
+            input_details=[
+                {"name": spec.name, "inducer": spec.molecule}
+                for spec in input_specs
+            ],
             outputs=outputs,
             full_adders=full_adders,
             gates=[

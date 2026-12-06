@@ -6,7 +6,7 @@ from typing import Iterable
 from .data import *
 from .data import _dna
 from .construct import *
-from .construct import _promoter, _resolve_build, _cello
+from .construct import _apply_reporter, _promoter, _resolve_build, _cello
 
 # ---------------------------------------------------------------------------
 # Stateful / feedback layer
@@ -22,6 +22,7 @@ class StateInput:
     name: str
     pulses: tuple[tuple[float, float], ...] = ()
     level: float = 100.0
+    inducer: str = ""
 
     def value(self, t: float) -> float:
         for start, end in self.pulses:
@@ -52,8 +53,21 @@ class StateNetwork:
         self.inputs: list[StateInput] = []
         self.nodes: list[StateNode] = []
 
-    def input(self, name: str, pulses=(), level: float = 100.0) -> StateInput:
-        entry = StateInput(str(name), tuple((float(a), float(b)) for a, b in pulses), float(level))
+    def input(self, name, pulses=(), level: float = 100.0, inducer=None) -> StateInput:
+        if isinstance(name, Inducer):
+            label = name.name
+            molecule = name.molecule
+        else:
+            label = str(name)
+            molecule = ""
+        if inducer is not None:
+            molecule = inducer.molecule if isinstance(inducer, Inducer) else str(inducer)
+        entry = StateInput(
+            label,
+            tuple((float(a), float(b)) for a, b in pulses),
+            float(level),
+            molecule,
+        )
         self.inputs.append(entry)
         return entry
 
@@ -212,7 +226,15 @@ def _state_metrics(sim: dict, output: str) -> dict:
 
 def _state_graph(network: StateNetwork, output: str) -> tuple[list[dict], list[dict]]:
     nodes: list[dict] = [
-        {"id": f"in:{entry.name}", "label": entry.name, "op": "input", "kind": "input", "meta": "pulse input"}
+        {
+            "id": f"in:{entry.name}",
+            "label": entry.name,
+            "op": "input",
+            "kind": "input",
+            "sub": f"inducer · {entry.inducer}" if entry.inducer else "input",
+            "inducer": entry.inducer,
+            "meta": "pulse input",
+        }
         for entry in network.inputs
     ]
     for node in network.nodes:
@@ -250,7 +272,7 @@ def assemble_state(network: StateNetwork, output: str, host: dict, build: dict |
         chunks.append(
             (
                 f"sensor_{entry.name}",
-                f"pulse input {entry.name}",
+                f"inducer {entry.inducer or entry.name} · pulse input {entry.name}",
                 _promoter("J23100", gc_target, build["promoter"]) + rbs + _dna("cds-AraC", 900, True, gc_target) + term,
             )
         )
@@ -291,7 +313,12 @@ def _state_spec(network: StateNetwork, duration: float, dt: float, output: str) 
         "dt": float(dt),
         "output": output,
         "inputs": [
-            {"name": entry.name, "pulses": [[float(a), float(b)] for a, b in entry.pulses], "level": float(entry.level)}
+            {
+                "name": entry.name,
+                "pulses": [[float(a), float(b)] for a, b in entry.pulses],
+                "level": float(entry.level),
+                "inducer": entry.inducer,
+            }
             for entry in network.inputs
         ],
         "nodes": [
@@ -336,9 +363,12 @@ class StateResult:
             [
                 f"mode=state host={self.organism} output={self.output} duration={self.duration:g} {self.unit}",
                 f"states={m['states']} inputs={m['inputs']} switches={m['switches']} final={m['final_output']:.2f}",
-                f"memory_retained={m['memory_retained']} DNA={len(self.dna)} bp GC={gc(self.dna):.1f}%",
+                f"memory_retained={m['memory_retained']}",
             ]
         )
+
+    def construct_summary(self) -> str:
+        return f"DNA={len(self.dna)} bp GC={gc(self.dna):.1f}% parts={len(self.parts)}"
 
     def to_dict(self) -> dict:
         return {
@@ -377,6 +407,7 @@ class StateDesign:
     parts: dict | Build | None = None
     unit: str = "min"
     name: str = "state"
+    reporters: list | None = None
 
     def compile(self) -> StateResult:
         """Simulate the feedback network and assemble the state construct."""
@@ -388,6 +419,14 @@ class StateDesign:
         self.network.by_name(output_name)
         host = HOSTS[self.organism]
         build = _resolve_build(host, self.parts)
+        if self.reporters is not None:
+            if len(self.reporters) != 1:
+                raise ValueError("StateDesign needs exactly one output reporter")
+            item = self.reporters[0]
+            spec = item if isinstance(item, Reporter) else reporter(output_name, item)
+            if spec.name != output_name:
+                raise ValueError(f"reporter '{spec.name}' must match state output '{output_name}'")
+            build = _apply_reporter(build, spec)
         sim = _simulate_state(self.network, float(self.duration), float(self.dt))
         metrics = _state_metrics(sim, output_name)
         nodes, edges = _state_graph(self.network, output_name)

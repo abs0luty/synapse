@@ -14,7 +14,7 @@ SYNAPSE is a browser-based genetic circuit workbench for Boolean logic, continuo
 
 - **Boolean logic.** Search for a NOR/NOT network that matches a truth table, simulate it as a gene network, and assemble the gates into DNA.
 - **Analog computation.** Compose continuous operations — weighted addition, subtraction, multiplication, division, ratio, gain, Hill threshold, band-pass, logarithm, power law, and exponential — and inspect response curves and two-input surfaces.
-- **Temporal / clock logic.** Drive phase windows, level thresholds and absolute-time conditions from sine, pulse, sampled (`trace_clock`), simulated repressilator (`repressilator_clock`), or divided counter (`divide_clock`) clocks, compose them with AND/OR/NOT, and visualize the resulting schedule and reporter waveform. The weekday chronotherapy example uses level thresholds (`above`) with a Cello gate K, not phase windows.
+- **Temporal / clock logic.** Drive phase windows, level thresholds and absolute-time conditions from sine, pulse, sampled (`trace_clock`), library repressilator clocks (`CLOCK_LIBRARY`) with degradation tags (`tag_clock`), or divided counter (`divide_clock`) clocks, compose them with AND/OR/NOT, and visualize the resulting schedule and reporter waveform. The weekday chronotherapy example uses level thresholds (`above`) with a Cello gate K, not phase windows.
 - **State and memory.** Build feedback networks with pulse inputs, simulate set/reset trajectories, and inspect whether a state is retained after the input is removed.
 - **Six chassis.** Plan a construct against *E. coli* K-12, *B. subtilis* 168, *P. putida* KT2440, *C. glutamicum* ATCC 13032, *V. natriegens* ATCC 14048, or *L. lactis* MG1363.
 - **Build parameters.** Set promoter strength, RBS strength, terminator, backbone copy number and reporter in Python with `Build(...)`; the assembler reflects those choices in the construct.
@@ -23,7 +23,7 @@ SYNAPSE is a browser-based genetic circuit workbench for Boolean logic, continuo
 
 The site opens with a short animated main page on the biology (sensors, repression gates, clock phase checks, promoter thresholds, and compilation), then hands off to a split workbench: the Python program stays on the left and can be resized by dragging the divider, while the compiled artifact’s sections (**Design**, **Simulation** for Boolean, and **Construct**) and the standalone **Library** open on the right. In a temporal design, the compiled circuit graph shows the repressilator proteins, every counter bit input/state, decode, reset and carry node, the conditions, and the reporter; analog input values and state inputs are editable directly in the graph.
 
-The shipped examples are deliberately few and complex: a bistable toggle memory, a 4-bit + 4-bit ripple-carry binary adder with one reporter per result bit, a weekly chronotherapy program driven by an untagged repressilator (day/week counters, promoter-level thresholds, a weekend veto, and an external enable signal), a biocontainment deadman switch (two degron-tuned repressilators → coincidence beat → three-stage recombinase counter → MazF kill output), and a three-input metabolite safety window (band-pass + cofactor threshold + toxin veto). State and adder inputs are editable directly on the computation graph; changes re-simulate immediately.
+The shipped examples are deliberately few and complex: a bistable toggle memory, a 4-bit + 4-bit ripple-carry binary adder with one reporter per result bit, a weekly chronotherapy program driven by a tagged repressilator (day/week counters, promoter-level thresholds, a weekend veto, and an IPTG enable input), a biocontainment deadman switch (two degron-tuned repressilators → coincidence beat → three-stage recombinase counter → MazF kill output). State and adder inputs are editable directly on the computation graph; changes re-simulate immediately.
 
 ---
 
@@ -114,12 +114,13 @@ result = d.search(
     trials=12000,
 )
 print(result.summary())
+print(result.dna)  # assembled plasmid DNA
 ```
 
 ### Analog
 
 ```python
-from synapse import AnalogDesign, input, add, gain, hill
+from synapse import Design, Simulation, input, add, gain, hill, reporter
 
 # 1. Two inputs in arbitrary units.
 A = input("A", 0, 100)
@@ -129,14 +130,17 @@ B = input("B", 0, 100)
 Y = hill(add(gain(A, 1.2), gain(B, 0.8)), K=50, n=3)
 
 # 3. Compile the graph and assemble the construct.
-result = AnalogDesign(Y, organism=ORGANISM).compile()
+READOUT = reporter("Y", "sfGFP")
+design = Design(Y, organism=ORGANISM, parts=PARAMS, reporters=[READOUT])
+result = Simulation().run(design)
 print(result.summary())
+print(design.dna)  # assembled plasmid DNA
 ```
 
 ### Temporal / clock
 
 ```python
-from synapse import TemporalDesign, clock, during, between, and_, not_, when
+from synapse import Design, Simulation, clock, during, between, and_, not_, when, reporter
 
 # 1. Two daily clocks: the main phase and a veto window.
 circadian = clock("circadian", period=24, phase=0.0)
@@ -152,8 +156,12 @@ Y = when(
 )
 
 # 3. Simulate 96 h and assemble the construct.
-result = TemporalDesign(Y, duration=96, unit="h", organism=ORGANISM).compile()
+READOUT = reporter("Y", "sfGFP")
+design = Design(Y, organism=ORGANISM, parts=PARAMS, reporters=[READOUT])
+sim = Simulation(duration=96, unit="h")
+result = sim.run(design)
 print(result.summary())
+print(design.dna)  # assembled plasmid DNA
 ```
 
 `ORGANISM` and `PARAMS` are ordinary Python names. The shipped examples define them at the top of the program, so the chassis and build choices are part of the code that gets saved and shared.
@@ -164,7 +172,7 @@ print(result.summary())
 ### State and memory
 
 ```python
-from synapse import StateDesign, StateNetwork
+from synapse import Design, Simulation, StateNetwork, reporter
 
 # 1. Network and two external inputs.
 net = StateNetwork()
@@ -186,13 +194,16 @@ net.repress(A, B)
 net.repress(R, A)
 
 # 4. Simulate and assemble.
-result = StateDesign(net, output=A, duration=260, organism=ORGANISM).compile()
+READOUT = reporter("A", "sfGFP")
+design = Design.state(net, A, organism=ORGANISM, parts=PARAMS, reporters=[READOUT])
+result = Simulation(duration=260, dt=0.25, unit="min").run(design)
 print(result.summary())
+print(design.dna)  # assembled plasmid DNA
 ```
 
 ### Build parameters
 
-`Build` is a frozen dataclass with five fields and these values:
+`Build` is a frozen dataclass with four expression and vector fields:
 
 | Field | Values |
 |---|---|
@@ -200,17 +211,16 @@ print(result.summary())
 | `rbs` | `"host"`, `"strong"`, `"weak"` |
 | `terminator` | `"B0015"`, `"rrnB"`, `"td"` |
 | `backbone` | `"host"`, `"high-copy"`, `"low-copy"` |
-| `reporter` | `"sfGFP"`, `"mCherry"`, `"mScarlet"`, `"mTurquoise2"`, `"NanoLuc"` |
 
 ```python
 from synapse import Build, Designer
 
 ORGANISM = "E. coli K-12"
-PARAMS = Build(promoter="strong", backbone="low-copy", reporter="mCherry")
+PARAMS = Build(promoter="strong", backbone="low-copy")
 result = Designer(organism=ORGANISM, parts=PARAMS, seed=11).search(...)
 ```
 
-Pass it to `Designer(..., parts=PARAMS)`, `AnalogDesign(..., parts=PARAMS)`, `TemporalDesign(..., parts=PARAMS)`, or `AdderDesign(..., parts=PARAMS)`. Omitting `parts` uses the defaults in `Build()`.
+Pass it to `Designer(..., parts=PARAMS)`, `Design(..., parts=PARAMS)`, or `Design.adder(..., parts=PARAMS)`. Omitting `parts` uses the defaults in `Build()`. Reporters are separate: declare them with `reporter(name, protein)` and pass them as `reporters=[...]`.
 
 ---
 

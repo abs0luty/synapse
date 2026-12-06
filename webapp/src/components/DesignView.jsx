@@ -48,10 +48,13 @@ function temporalNodeDetails(graph, result) {
         ids = ["nor_gate", "not_gate"];
         note = "AND is built from repressor gates: NOR of the two inverted inputs.";
       } else if (node.op === "external") {
-        ids = node.label.toLowerCase().includes("treatment")
-          ? ["tetr_atc", "luxr_ahl"]
-          : ["laci_iptg", "tetr_atc"];
-        note = "Enable input: a small molecule is read by its sensor protein.";
+        const signal = `${node.inducer || ""} ${node.label}`.toLowerCase();
+        ids = signal.includes("iptg")
+          ? ["laci_iptg"]
+          : signal.includes("ahl") || signal.includes("lux")
+            ? ["luxr_ahl"]
+            : ["tetr_atc"];
+        note = `Inducer input${node.inducer ? ` (${node.inducer})` : ""}: a small molecule is read by its sensor protein.`;
       }
       details[node.id] = {
         kind: `Condition · ${node.op}`,
@@ -109,8 +112,14 @@ function temporalNodeDetails(graph, result) {
           ? "degron_ssra"
           : null;
       const firstIntegrase = clockData?.integrases?.[0]?.toLowerCase() || "bxb1";
+      const repressors = clockData?.repressors?.length
+        ? clockData.repressors
+        : ["TetR", "cI", "LacI"];
+      const standard = repressors.join(",") === "TetR,cI,LacI";
       const ids = family === "repressilator"
-        ? ["p_lac", "p_tet", "p_r", "laci_iptg", "tetr_atc", ...(degronId ? [degronId] : [])]
+        ? standard
+          ? ["p_lac", "p_tet", "p_r", "laci_iptg", "tetr_atc", ...(degronId ? [degronId] : [])]
+          : ["clock_counter", "b0034", ...(degronId ? [degronId] : [])]
         : coincidence
           ? ["nor_gate", "not_gate", "b0034", "clock_counter"]
           : counter
@@ -127,7 +136,7 @@ function temporalNodeDetails(graph, result) {
               ? "Counter clock"
               : "Clock module",
         note: family === "repressilator"
-          ? `Real P_lac/P_tet/P_R cassettes driving TetR, cI and LacI${degronId ? `; ${clockData.degron} tag sets the degradation rate.` : "."}`
+          ? `${standard ? "Real P_lac/P_tet/P_R cassettes" : "Representative promoter cassettes"} driving ${repressors.join(", ")}${degronId ? `; ${clockData.degron} tag sets the degradation rate.` : "."}`
           : coincidence
             ? "The coincidence clock is high only when both input clocks cross their thresholds at the same time. The inputs stay independent; the AND gate is the coincidence detector."
             : counter
@@ -192,10 +201,15 @@ function booleanGraph(result) {
 }
 
 function adderGraph(result) {
-  const nodes = result.inputs.map((name) => ({
+  const inputDetails = Object.fromEntries(
+    (result.input_details || []).map((entry) => [entry.name, entry]),
+  );
+  const nodes = result.inputs.map((name, index) => ({
     id: name,
     label: name,
-    sub: `input bit · weight ${2 ** Number(name.slice(1))}`,
+    sub: inputDetails[name]?.inducer
+      ? `${inputDetails[name].inducer} input · weight ${2 ** (index % result.bits)}`
+      : `input · weight ${2 ** (index % result.bits)}`,
     kind: "input",
   }));
   const depth = Object.fromEntries(result.inputs.map((name) => [name, 0]));
@@ -220,7 +234,7 @@ function adderGraph(result) {
     nodes.push({
       id,
       label: output.name,
-      sub: `result bit ${output.bit} → ${output.reporter}`,
+      sub: `result bit ${output.bit} · ${output.reporter_label || output.reporter}`,
       kind: "output",
       column: lastColumn,
     });
@@ -269,22 +283,23 @@ function temporalGraph(result) {
     clockMeta[node.label] = { header, family, clockData };
 
     if (family === "repressilator") {
-      [
-        ["TetR", "P_lac → TetR"],
-        ["cI", "P_tet → cI"],
-        ["LacI", "P_R → LacI"],
-      ].forEach(([label, sub], index) => {
+      const repressors = clockData?.repressors?.length
+        ? clockData.repressors
+        : ["TetR", "cI", "LacI"];
+      const standard = repressors.join(",") === "TetR,cI,LacI";
+      const standardSubs = ["P_lac → TetR", "P_tet → cI", "P_R → LacI"];
+      repressors.forEach((label, index) => {
         nodes.push({
           id: `${node.id}:${label}`,
           label,
-          sub: `${sub}${degron ? ` · ${degron}` : ""}`,
+          sub: `${standard ? standardSubs[index] : "synthetic repressor"}${degron ? ` · ${degron}` : ""}`,
           kind: "clock-element",
           group,
           groupLabel,
           groupOrder: index + 1,
           column: cursor,
           minLayer: 0,
-          meta: `real repressilator cassette${degron ? ` + ${degron} degron` : ""}`,
+          meta: `${standard ? "real" : "synthetic"} repressilator cassette${degron ? ` + ${degron} degron` : ""}`,
         });
       });
       cursor += 1;
@@ -336,7 +351,9 @@ function temporalGraph(result) {
       nodes.push({
         id: `${node.id}:reset`,
         label: `reset at ${factor}`,
-        sub: "flips 1-bits to 0",
+        sub: clockData?.inducer
+          ? `${clockData.inducer} inducer · flips 1-bits to 0`
+          : "flips 1-bits to 0",
         kind: "register",
         group,
         groupLabel,
@@ -409,10 +426,13 @@ function temporalGraph(result) {
     const meta = clockMeta[node.label];
     if (!meta) continue;
     if (meta.family === "repressilator") {
+      const reps = meta.clockData?.repressors?.length
+        ? meta.clockData.repressors
+        : ["TetR", "cI", "LacI"];
       edges.push(
-        { from: `${node.id}:LacI`, to: `${node.id}:TetR`, sign: "-" },
-        { from: `${node.id}:TetR`, to: `${node.id}:cI`, sign: "-" },
-        { from: `${node.id}:cI`, to: `${node.id}:LacI`, sign: "-" },
+        { from: `${node.id}:${reps[2]}`, to: `${node.id}:${reps[0]}`, sign: "-" },
+        { from: `${node.id}:${reps[0]}`, to: `${node.id}:${reps[1]}`, sign: "-" },
+        { from: `${node.id}:${reps[1]}`, to: `${node.id}:${reps[2]}`, sign: "-" },
       );
     } else if (meta.family === "counter" || meta.family === "recombinase_counter") {
       const factor = meta.clockData?.factor || 2;
@@ -446,14 +466,23 @@ function temporalGraph(result) {
 
   for (const node of result.nodes) {
     if (node.kind === "clock") continue;
+    const output = node.kind === "output";
     nodes.push({
       id: node.id,
-      label: node.id === "GFP" ? result.build?.reporter_label || node.label : node.label,
-      sub: node.id === "GFP" ? result.build?.reporter_kind || node.op : node.op,
+      label: output
+        ? `${node.label} · ${result.build?.reporter_label || "reporter"}`
+        : node.label,
+      sub: output
+        ? result.build?.reporter_kind || "reporter"
+        : node.inducer
+          ? `${node.inducer} inducer`
+          : node.op === "external"
+            ? "external input"
+            : node.op,
       kind: node.kind,
       op: node.op,
       external: node.external,
-      minLayer: node.id === "GFP" ? cursor + 1 : cursor,
+      minLayer: output ? cursor + 1 : cursor,
       meta: node.meta || "",
     });
   }
@@ -465,7 +494,9 @@ function stateGraph(result) {
     nodes: result.nodes.map((node) => ({
       id: node.id,
       label: node.id === "GFP" ? result.build?.reporter_label || node.label : node.label,
-      sub: node.id === "GFP" ? result.build?.reporter_kind || node.op : node.op,
+      sub: node.id === "GFP"
+        ? result.build?.reporter_kind || "reporter"
+        : node.sub || node.op,
       kind: node.kind,
       meta: node.meta || "",
     })),
@@ -482,7 +513,7 @@ function analogGraph(result) {
     return {
       id: node.id,
       label: node.label,
-      sub: node.op,
+      sub: node.inducer ? `${node.inducer} inducer` : node.op,
       kind,
       meta: node.params?.length ? JSON.stringify(node.params) : "",
     };
@@ -807,14 +838,12 @@ function AdderDesignView({ result, graph, selectedNode, onSelectedNode }) {
   result.outputs.forEach((output, index) => {
     nodeValues[`out:${output.name}`] = resultBits[index];
   });
-  const word = (prefix) =>
-    result.bits - 1 >= 0
-      ? Array.from({ length: result.bits }, (_, offset) => result.bits - 1 - offset)
-          .map((index) => bits[`${prefix}${index}`])
-          .join("")
-      : "";
-  const aValue = Number.parseInt(word("A") || "0", 2);
-  const bValue = Number.parseInt(word("B") || "0", 2);
+  const word = (offset) =>
+    Array.from({ length: result.bits }, (_, index) => result.inputs[offset + result.bits - 1 - index])
+      .map((name) => bits[name] ?? 0)
+      .join("");
+  const aValue = Number.parseInt(word(0) || "0", 2);
+  const bValue = Number.parseInt(word(result.bits) || "0", 2);
   const total = resultBits.reduce((sum, bit, index) => sum + bit * 2 ** index, 0);
 
   function toggle(node) {
@@ -861,7 +890,7 @@ function AdderDesignView({ result, graph, selectedNode, onSelectedNode }) {
         {result.outputs.map((output) => (
           <span key={output.name}>
             <i style={{ background: REPORTER_COLORS[output.reporter] || "var(--muted)" }} />
-            <b>{output.name}</b> → {output.reporter}
+            <b>{output.name}</b> → {output.reporter_label || output.reporter}
           </span>
         ))}
       </div>

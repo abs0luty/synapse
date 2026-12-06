@@ -7,7 +7,7 @@ from typing import Iterable
 from .data import *
 from .data import _dna
 from .construct import *
-from .construct import _promoter, _resolve_build, _cello
+from .construct import _apply_reporter, _promoter, _resolve_build, _cello
 
 # ---------------------------------------------------------------------------
 # Analog layer
@@ -39,11 +39,20 @@ class AnalogNode:
     args: tuple = ()
     params: tuple = ()
     label: str = ""
+    inducer: str = ""
 
 
-def input_(name: str, low: float = 0.0, high: float = 100.0) -> AnalogNode:
+def input_(name, low: float = 0.0, high: float = 100.0, inducer=None) -> AnalogNode:
     """An externally controlled protein or small-molecule input in a.u."""
-    return AnalogNode("input", (), (str(name), float(low), float(high)), str(name))
+    if isinstance(name, Inducer):
+        label = name.name
+        molecule = name.molecule
+    else:
+        label = str(name)
+        molecule = ""
+    if inducer is not None:
+        molecule = inducer.molecule if isinstance(inducer, Inducer) else str(inducer)
+    return AnalogNode("input", (), (label, float(low), float(high)), label, molecule)
 
 
 def const(value: float) -> AnalogNode:
@@ -376,7 +385,12 @@ def _simulate(
         "time": time,
         "series": series,
         "node_meta": {
-            ids[id(n)]: {"label": _label(n), "op": n.op, "input": n.op == "input"}
+            ids[id(n)]: {
+                "label": _label(n),
+                "op": n.op,
+                "input": n.op == "input",
+                "inducer": n.inducer,
+            }
             for n in nodes
         },
         "input_ids": [ids[id(n)] for n in inputs],
@@ -429,7 +443,7 @@ def assemble_analog(nodes: list[AnalogNode], output: AnalogNode, host: dict, bui
         chunks.append(
             (
                 f"sensor_{name}",
-                f"sensor {name} [{n.params[1]:g}-{n.params[2]:g}]",
+                f"inducer {n.inducer or name} · sensor {name} [{n.params[1]:g}-{n.params[2]:g}]",
                 _promoter("J23100", gc_target, build["promoter"]) + rbs + _dna("cds-AraC", 900, True, gc_target) + term,
             )
         )
@@ -483,7 +497,7 @@ class AnalogResult:
         m = self.metrics
         lines = [
             f"mode=analog host={self.organism} output={m['output_label']}",
-            f"operations={m['operations']} nodes={m['nodes']} DNA={len(self.dna)} bp GC={gc(self.dna):.1f}%",
+            f"operations={m['operations']} nodes={m['nodes']}",
         ]
         if m["linearity_r2"] is not None:
             lines.append(f"linearity R2={m['linearity_r2']:.4f}")
@@ -492,6 +506,9 @@ class AnalogResult:
             f"monotonic={m['monotonic']:.2f} saturation={m['saturation_fraction']:.2f}"
         )
         return "\n".join(lines)
+
+    def construct_summary(self) -> str:
+        return f"DNA={len(self.dna)} bp GC={gc(self.dna):.1f}% parts={len(self.parts)}"
 
     def to_dict(self) -> dict:
         return {
@@ -527,6 +544,7 @@ class AnalogDesign:
     organism: str = "E. coli K-12"
     name: str = "analog"
     parts: dict | Build | None = None
+    reporters: list | None = None
 
     def compile(self) -> AnalogResult:
         """Evaluate the graph, fit its response curves and assemble the DNA."""
@@ -534,6 +552,12 @@ class AnalogDesign:
             raise ValueError(f"unknown organism '{self.organism}'; choose from {HOST_NAMES}")
         host = HOSTS[self.organism]
         build = _resolve_build(host, self.parts)
+        if self.reporters is not None:
+            if len(self.reporters) != 1:
+                raise ValueError("AnalogDesign needs exactly one output reporter")
+            item = self.reporters[0]
+            spec = item if isinstance(item, Reporter) else reporter("Y", item)
+            build = _apply_reporter(build, spec)
         nodes = _topo(self.output)
         ids = {id(n): f"n{i + 1}" for i, n in enumerate(nodes)}
         inputs = [n for n in nodes if n.op == "input"]
@@ -560,6 +584,7 @@ class AnalogDesign:
                 "short": _short(n),
                 "params": _jsonable(n.params),
                 "args": [ids[id(a)] for a in n.args],
+                "inducer": n.inducer,
             }
             for n in nodes
         ]
@@ -579,7 +604,13 @@ class AnalogDesign:
             host=host,
             output_id=ids[id(self.output)],
             inputs=[
-                {"id": ids[id(n)], "name": str(n.params[0]), "low": float(n.params[1]), "high": float(n.params[2])}
+                {
+                    "id": ids[id(n)],
+                    "name": str(n.params[0]),
+                    "low": float(n.params[1]),
+                    "high": float(n.params[2]),
+                    "inducer": n.inducer,
+                }
                 for n in inputs
             ],
             nodes=graph_nodes,

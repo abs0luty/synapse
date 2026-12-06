@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import math
 from .data import *
 from .data import _degron_delta
+from .construct import Inducer
 
 # Temporal / clock layer
 #
@@ -46,6 +47,11 @@ class Clock:
     threshold: float = 0.5
     reset: float | None = None
     retune: float | None = None
+    inducer: str = ""
+    alpha: float = 0.0
+    n: float = 0.0
+    delta: float = 0.0
+    repressors: tuple[str, ...] = ()
 
     def phase_at(self, t: float) -> float:
         if self.reset is not None and t >= self.reset:
@@ -113,32 +119,55 @@ def to_hours(clk: Clock, name: str | None = None) -> Clock:
         threshold=clk.threshold,
         reset=None if clk.reset is None else clk.reset / 60.0,
         retune=clk.retune,
+        inducer=clk.inducer,
+        alpha=clk.alpha,
+        n=clk.n,
+        delta=clk.delta,
+        repressors=clk.repressors,
     )
 
 
-def reset_clock(base: Clock, at: float = 0.0, name: str | None = None) -> Clock:
+def reset_clock(
+    base: Clock,
+    at: float = 0.0,
+    phase: float | None = None,
+    name: str | None = None,
+    inducer=None,
+) -> Clock:
     """A phase-reset view of a clock.
 
-    The clock restarts its phase at `at`; injecting an inducer at time `at`
-    retunes the downstream counter to start from that moment.
+    The clock restarts at `at`; `phase` optionally sets the phase it restarts
+    at. Without `phase` it restarts at the clock's own zero phase. Injecting
+    an inducer at `at` retunes the downstream counter from that moment.
     """
+    if phase is not None and not 0.0 <= phase < 1.0:
+        raise ValueError("reset phase must be in [0, 1)")
+    molecule = base.inducer
+    if inducer is not None:
+        molecule = inducer.molecule if isinstance(inducer, Inducer) else str(inducer)
     return replace(
         base,
         name=str(name or base.name),
         reset=float(at),
+        retune=None if phase is None else float(phase),
+        inducer=molecule,
         parent=base.parent,
     )
 
 
-def retune_clock(base: Clock, at: float = 0.0, phase: float = 0.0, name: str | None = None) -> Clock:
+def retune_clock(base: Clock, at: float = 0.0, phase: float = 0.0, name: str | None = None, inducer=None) -> Clock:
     """Jump a clock to a chosen phase at time `at`."""
     if not 0.0 <= phase < 1.0:
         raise ValueError("retune phase must be in [0, 1)")
+    molecule = base.inducer
+    if inducer is not None:
+        molecule = inducer.molecule if isinstance(inducer, Inducer) else str(inducer)
     return replace(
         base,
         name=str(name or base.name),
         reset=float(at),
         retune=float(phase),
+        inducer=molecule,
         parent=base.parent,
     )
 
@@ -161,6 +190,11 @@ def to_days(clk: Clock, name: str | None = None) -> Clock:
         threshold=clk.threshold,
         reset=None if clk.reset is None else clk.reset / 1440.0,
         retune=clk.retune,
+        inducer=clk.inducer,
+        alpha=clk.alpha,
+        n=clk.n,
+        delta=clk.delta,
+        repressors=clk.repressors,
     )
 
 
@@ -270,15 +304,13 @@ def repressilator_clock(
     n: float = 3.0,
     delta: float | None = None,
     degradation: str | None = None,
-    duration: float = 600.0,
-    dt: float = 0.5,
     phase: float = 0.0,
+    repressors: tuple[str, ...] | None = None,
 ) -> Clock:
     """Simulate a three-node repressilator and return one period as a Clock.
 
     The ODE is dimensionless: dx_i/dt = alpha / (1 + x_{i-1}^n) - delta x_i.
-    The measured period, amplitude and waveform come from the simulation, not
-    from a prescribed sine.
+    The integration window is internal; callers select a clock, not a step size.
     """
     if degradation is not None and degradation not in DEGRONS:
         raise ValueError(f"unknown degradation tag '{degradation}'")
@@ -288,34 +320,82 @@ def repressilator_clock(
             delta = math.log(2.0) / 2.0
     if alpha <= 0 or delta <= 0 or n <= 0:
         raise ValueError("repressilator parameters must be positive")
-    steps = int(round(duration / dt))
-    x = [0.1, 0.6, 1.0]
 
     def deriv(v):
         return [alpha / (1.0 + v[(i - 1) % 3] ** n) - delta * v[i] for i in range(3)]
 
-    series = []
-    for _ in range(steps + 1):
-        series.append(x[0])
-        k1 = deriv(x)
-        k2 = deriv([x[i] + 0.5 * dt * k1[i] for i in range(3)])
-        k3 = deriv([x[i] + 0.5 * dt * k2[i] for i in range(3)])
-        k4 = deriv([x[i] + dt * k3[i] for i in range(3)])
-        x = [x[i] + (dt / 6.0) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) for i in range(3)]
+    dt = 0.5
+    duration = 1200.0
+    while True:
+        steps = int(round(duration / dt))
+        x = [0.1, 0.6, 1.0]
+        series = []
+        for _ in range(steps + 1):
+            series.append(x[0])
+            k1 = deriv(x)
+            k2 = deriv([x[i] + 0.5 * dt * k1[i] for i in range(3)])
+            k3 = deriv([x[i] + 0.5 * dt * k2[i] for i in range(3)])
+            k4 = deriv([x[i] + dt * k3[i] for i in range(3)])
+            x = [x[i] + (dt / 6.0) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) for i in range(3)]
+        tail_start = steps // 2
+        tail = series[tail_start:]
+        peaks = [i for i in range(1, len(tail) - 1) if tail[i] > tail[i - 1] and tail[i] >= tail[i + 1]]
+        if len(peaks) >= 2:
+            break
+        if duration >= 9600.0:
+            raise ValueError("repressilator did not oscillate; increase alpha or lower delta")
+        duration *= 2.0
 
-    tail_start = steps // 2
-    tail = series[tail_start:]
-    peaks = [i for i in range(1, len(tail) - 1) if tail[i] > tail[i - 1] and tail[i] >= tail[i + 1]]
-    if len(peaks) < 2:
-        raise ValueError("repressilator did not oscillate; increase alpha or lower delta")
     i0, i1 = peaks[-2], peaks[-1]
     period = (i1 - i0) * dt
     samples = tail[i0:i1]
     if len(samples) < 8:
-        raise ValueError("repressilator period is too short for the chosen dt")
+        raise ValueError("repressilator period is too short for the internal timestep")
     peak = max(samples)
     samples = [value * 100.0 / peak for value in samples]
+    trio = tuple(repressors or ("TetR", "cI", "LacI"))
+    if len(trio) != 3:
+        raise ValueError("a repressilator needs three repressors")
     return Clock(
         str(name), float(period), float(phase), 100.0, "trace", 0.0,
         tuple(samples), "repressilator", degradation or "none",
+        alpha=float(alpha), n=float(n), delta=float(delta),
+        repressors=trio,
     )
+
+
+def tag_clock(base: Clock, degradation: str) -> Clock:
+    """Apply a degradation tag to a repressilator clock and re-simulate it."""
+    if base.family != "repressilator":
+        raise ValueError("tag_clock needs a repressilator clock")
+    if degradation not in DEGRONS:
+        raise ValueError(f"unknown degradation tag '{degradation}'")
+    tag_delta = _degron_delta(degradation)
+    base_delta = base.delta or 0.1
+    delta = tag_delta if abs(base_delta - 0.1) < 1e-12 else base_delta * tag_delta / 0.1
+    return repressilator_clock(
+        base.name,
+        alpha=base.alpha or 100.0,
+        n=base.n or 3.0,
+        delta=delta,
+        degradation=degradation,
+        phase=base.phase,
+        repressors=base.repressors,
+    )
+
+
+# Orthogonal three-repressor clocks. Each key is the repressor trio.
+CLOCK_LIBRARY = {
+    "TetR-cI-LacI": repressilator_clock(
+        "repressilator", alpha=100.0, n=3.0, delta=0.1,
+        repressors=("TetR", "cI", "LacI"),
+    ),
+    "AmtR-BM3R1-SrpR": repressilator_clock(
+        "repressilator", alpha=100.0, n=3.0, delta=0.1,
+        repressors=("AmtR", "BM3R1", "SrpR"),
+    ),
+    "PhlF-PsrA-BetI": repressilator_clock(
+        "repressilator", alpha=100.0, n=3.0, delta=0.1,
+        repressors=("PhlF", "PsrA", "BetI"),
+    ),
+}

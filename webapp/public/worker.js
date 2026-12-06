@@ -16,6 +16,7 @@ const SYNAPSE_MODULES = [
   "temporal.py",
   "state.py",
   "adder.py",
+  "design.py",
 ];
 
 async function init() {
@@ -65,6 +66,10 @@ self.onmessage = async (event) => {
     const wrapped = `${code}
 import json as __json
 __result = result.to_dict() if hasattr(result, "to_dict") else result
+if isinstance(__result, dict) and isinstance(__result.get("design"), dict):
+    __design = __result.pop("design")
+    __design.update(__result)
+    __result = __design
 __json.dumps(__result)
 `;
     const json = await pyodide.runPythonAsync(wrapped);

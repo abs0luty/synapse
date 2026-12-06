@@ -434,7 +434,7 @@ the transfer function of an incoherent feed-forward loop \cite{daniel2013,basu20
   \node[circle,draw=ink,fill=white,minimum size=0.55cm,inner sep=0pt] (lac1) at (4.3,5.85) {LacI};
   \draw[->,thick] (tet1.south) -- (1.25,5.20);
   \draw[->,thick] (lac1.south) -- (4.3,5.20);
-  \node[anchor=west,text=ink] at (6.7,5.0) {$\mathrm{sfGFP}=w_1(1-\mathrm{TetR})+w_2(1-\mathrm{LacI})$};
+  \node[anchor=west,text=ink,align=left] at (6.7,5.0) {$\mathrm{sfGFP}=w_1\dfrac{1}{1+(\mathrm{TetR}/K_1)^{n_1}}$\\[1pt]$+\,w_2\dfrac{1}{1+(\mathrm{LacI}/K_2)^{n_2}}$};
 
   % ---------- band-pass ----------
   \node[anchor=west,text=accent,font=\sffamily\bfseries\scriptsize] at (0,3.1) {BAND-PASS};
@@ -461,7 +461,7 @@ the transfer function of an incoherent feed-forward loop \cite{daniel2013,basu20
   \node[anchor=west,text=ink] at (6.9,1.5) {$B(\mathrm{TetR})=\dfrac{\mathrm{TetR}^n}{K_1^n+\mathrm{TetR}^n}\cdot\dfrac{K_2^m}{K_2^m+\mathrm{TetR}^m}$};
 \end{tikzpicture}%
 }
-\caption{Analog operations from repressors. Top: two promoters set the weights of a sum. Bottom: an incoherent feed-forward loop gives a band-pass in TetR.}
+\caption{Analog operations from repressors. Top: two repressing promoters drive sfGFP, and their Hill responses add with weights set by promoter and RBS strength. Bottom: an incoherent feed-forward loop gives a band-pass in TetR.}
 \label{fig:analog}
 \end{figure}
 
@@ -471,7 +471,7 @@ Analog levels describe a steady state. Time is the other axis, and a clock is a 
 \begin{equation}
 \frac{dx_i}{dt}=\frac{\alpha}{1+x_{i-1}^{n}}-\delta x_i.
 \end{equation}
-The first term is production. The Hill factor is close to one while $x_{i-1}$ is low and close to zero once it is high, and $n$ sets how sharp that shutoff is. The second term is loss. Because the links form a closed loop, no steady level is stable: a high repressor shuts down the next one, which lets the third rise, so the pattern travels around the ring and never settles. The period is not an input. The simulator integrates the ODE, finds the last two peaks, and returns the interval between them, which is the time for one full cycle. The measured period for the default parameters is 150.5 min without a tag.
+The first term is production. The Hill factor is close to one while $x_{i-1}$ is low and close to zero once it is high, and $n$ sets how sharp that shutoff is. The second term is loss. Because the links form a closed loop, no steady level is stable: a high repressor shuts down the next one, which lets the third rise, so the pattern travels around the ring and never settles. The period is not an input. The simulator integrates the ODE, finds the last two peaks, and returns the interval between them, which is the time for one full cycle. The measured period for the default parameters is 151.0 min without a tag.
 
 \begin{figure}[H]
 \centering
@@ -623,14 +623,14 @@ Different degrons therefore give the same repressilator a wider range of clock f
   axis lines=left,
 ]
 \addplot[accent,thick] table[col sep=comma,x=t,y=none] {assets/clock_traces.csv};
-\addlegendentry{none (150.5 min)}
+\addlegendentry{none (151.0 min)}
 \addplot[warm,thick] table[col sep=comma,x=t,y=ssrA_LAA] {assets/clock_traces.csv};
 \addlegendentry{ssrA-LAA (103.5 min)}
 \addplot[fail,thick] table[col sep=comma,x=t,y=LAA_LAA] {assets/clock_traces.csv};
-\addlegendentry{LAA-LAA (35.5 min)}
+\addlegendentry{LAA-LAA (36.0 min)}
 \end{axis}
 \end{tikzpicture}
-\caption{The same repressilator with three degrons. The tag sets the period: 150.5, 103.5 and 35.5 min.}
+\caption{The same repressilator with three degrons. The tag sets the period: 151.0, 103.5 and 36.0 min.}
 \label{fig:degrons}
 \end{figure}
 
@@ -932,12 +932,12 @@ Promoter lag adds tracking error. Figure~\ref{fig:promoterlag} shows first-order
 
 The rule is to choose the weakest tag that clears the fall with margin, check promoter headroom at the peak of $u^*$, estimate the background load, and then test the lag. The calculation can be used in four concrete ways.
 
-A pulsatile therapeutic can specify an ON window and a fall before the next dose. For the medium pulse, LAA-LAA needs $u^*=0.85$ and AANDENYALAA needs 0.37 with a weaker promoter, while a stronger tag would hit the ceiling. A clock can be retuned without rebuilding the oscillator: changing the tag from none to ssrA-LAA or LAA-LAA moves the period from 150.5 to 103.5 or 35.5 min. In a multi-output circuit, the same map shows how many tagged nodes can share the ClpX pool at a chosen promoter ceiling and load. Finally, the inverse returns $a^*(t)$, so the design can be handed to an experiment as an inducer feed profile, not only as a pass or fail result.
+A pulsatile therapeutic can specify an ON window and a fall before the next dose. For the medium pulse, LAA-LAA needs $u^*=0.85$ and AANDENYALAA needs 0.37 with a weaker promoter, while a stronger tag would hit the ceiling. A clock can be retuned without rebuilding the oscillator: changing the tag from none to ssrA-LAA or LAA-LAA moves the period from 151.0 to 103.5 or 36.0 min. In a multi-output circuit, the same map shows how many tagged nodes can share the ClpX pool at a chosen promoter ceiling and load. Finally, the inverse returns $a^*(t)$, so the design can be handed to an experiment as an inducer feed profile, not only as a pass or fail result.
 
 \clearpage
 \section{Example of usage}\label{sec:chrono}
 
-Say you want cells to fire a reporter at a certain time of day, but only on weekdays and only while a treatment is available. You describe that as a program: one pulse a day at a chosen phase, a divider for the week, and a treatment input. Chassis and construct choices are Python too: \texttt{ORGANISM} names the host and \texttt{Build(...)} sets promoter, RBS, terminator, backbone and reporter. The compiler turns that description into a graph of repressors and a draft plasmid, so the parts and thresholds are written down in one place.
+Say you want cells to fire a reporter at a certain time of day, but only on weekdays and only while a treatment is available. You describe that as a program: one pulse a day at a chosen phase, a divider for the week, and an IPTG treatment input. Chassis and construct choices are Python too: \texttt{ORGANISM} names the host, \texttt{Build(...)} sets promoter, RBS, terminator and backbone, and \texttt{reporter(...)} declares the output protein. The compiler turns that description into a graph of repressors and a draft plasmid, so the parts and thresholds are written down in one place.
 
 \begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
 from synapse import *
@@ -950,18 +950,16 @@ PARAMS = Build()
 # and only while the treatment lasts.
 
 # 1. Base clock. The ssrA-LAA tag shortens the default
-#    150.5 min repressilator to about 103.5 min (1.73 h).
-base = to_hours(
-    repressilator_clock("repressilator", alpha=100, n=3, degradation="ssrA-LAA", duration=1200, dt=0.5)
-)
+#    151.0 min repressilator to about 103.5 min (1.73 h).
+base = to_hours(tag_clock(CLOCK_LIBRARY["TetR-cI-LacI"], "ssrA-LAA"))
 
 # 2. Divide by 14. This gives a 24.15 h day, so each day is
 #    about 0.15 h long and the error adds to about 1 h per week.
 daily = divide_clock(base, 14, "daily")
 weekly = divide_clock(daily, 7, "weekly", phase=5/7, hold=2)
 
-# 3. Treatment is an external enable signal.
-treatment = external("treatment", 0, 170)
+# 3. Treatment is IPTG, an actual inducer.
+treatment = induced("IPTG", 0, 170)
 
 # 4. Fire only when the day pulse is high, treatment is on,
 #    and the week gate says it is not the weekend.
@@ -973,8 +971,11 @@ Y = when(
     name="Y",
 )
 
-# 5. Simulate the 170 h program and assemble the construct.
-result = TemporalDesign(Y, duration=170, unit="h", organism=ORGANISM, parts=PARAMS).compile()
+# 5. Declare the output reporter, then simulate and assemble.
+READOUT = reporter("Y", "sfGFP")
+design = Design(Y, organism=ORGANISM, parts=PARAMS, reporters=[READOUT])
+sim = Simulation(duration=170, unit="h")
+result = sim.run(design)
 print(result.summary())
 \end{lstlisting}
 
@@ -982,9 +983,9 @@ The compiler maps the description onto parts in three steps. First, each conditi
 
 \begin{figure}[p]
 \centering
-\includegraphics[width=0.76\textwidth]{assets/chrono_slice1.pdf}\\[2pt]
-\includegraphics[width=0.545\textwidth]{assets/chrono_slice2.pdf}\\[2pt]
-\includegraphics[width=0.80\textwidth]{assets/chrono_slice3.pdf}
+\includegraphics[width=0.91\textwidth]{assets/chrono_slice1.pdf}\\[2pt]
+\includegraphics[width=0.55\textwidth]{assets/chrono_slice2.pdf}\\[2pt]
+\includegraphics[width=0.95\textwidth]{assets/chrono_slice3.pdf}
 \caption{The compiled chronotherapy netlist, split into three rows: the repressilator and daily counter, the weekly counter, and the conditions.}
 \label{fig:pipeline}
 
@@ -992,7 +993,7 @@ The compiler maps the description onto parts in three steps. First, each conditi
 \begin{tikzpicture}
 \begin{axis}[
   width=15.5cm, height=4.2cm,
-  xmin=0, xmax=168, ymin=0, ymax=105,
+  xmin=0, xmax=170, ymin=0, ymax=105,
   xlabel={time (h)}, ylabel={signal (normalized)},
   xtick={0,24,48,72,96,120,144,168},
   axis lines=left,
@@ -1002,16 +1003,16 @@ The compiler maps the description onto parts in three steps. First, each conditi
   legend style={draw=none, fill=none, font=\sffamily\tiny, at={(0.5,1.07)}, anchor=south, legend columns=4},
   every axis plot/.append style={line width=0.8pt},
 ]
-\addplot[draw=none,fill=wash,forget plot] coordinates {(120,0)(168,0)(168,105)(120,105)} \closedcycle;
-\node[text=muted,font=\sffamily\tiny] at (axis cs:144,96) {weekend};
+\addplot[draw=none,fill=wash,forget plot] coordinates {(121,0)(170,0)(170,105)(121,105)} \closedcycle;
+\node[text=muted,font=\sffamily\tiny] at (axis cs:145.5,96) {weekend};
 \addplot[accent] table[col sep=comma,x=t,y=daily]{assets/chrono_traces.csv};
 \addplot[muted] table[col sep=comma,x=t,y=weekly]{assets/chrono_traces.csv};
-\addplot[warm,dashed] table[col sep=comma,x=t,y=treatment]{assets/chrono_traces.csv};
+\addplot[warm,dashed] table[col sep=comma,x=t,y=IPTG]{assets/chrono_traces.csv};
 \addplot[fail,line width=1.4pt] table[col sep=comma,x=t,y=Y]{assets/chrono_traces.csv};
-\legend{daily,weekly,treatment,$Y$}
+\legend{daily,weekly,IPTG,$Y$}
 \end{axis}
 \end{tikzpicture}
-\caption{The program over one week. The daily pulse is high only while treatment is on and the weekly gate is low.}
+\caption{The program over one week. The daily pulse is high only while IPTG is present and the weekly gate is low.}
 \label{fig:chronotrace}
 \end{figure}
 
@@ -1021,7 +1022,7 @@ One detail in that pipeline is the counter. The day register is four stages and 
 
 \subsection{The construct}
 
-Every design assembles into a backbone followed by cassettes. A cassette is promoter, RBS, CDS and terminator. The DNA layer uses real sequences where the library has them: pUC19 and pBR322 backbones, J23100/J23119 promoters, B0034 RBS and B0015 terminator, codon-optimized LacI, TetR, cI, AraC, LuxR, sfGFP, mCherry, mScarlet, mTurquoise2 and NanoLuc, the Cello Eco1C1G1T1 gate cassettes, and 11 recombinase stages with real attB/attP and integrases. Many other examples, including toggle memory, a 4-bit adder and a metabolite safety window, are in the workbench at \href{https://abs0luty.github.io/synapse/}{\texttt{abs0luty.github.io/synapse}}.
+Every design assembles into a backbone followed by cassettes. A cassette is promoter, RBS, CDS and terminator. The DNA layer uses real sequences where the library has them: pUC19 and pBR322 backbones, J23100/J23119 promoters, B0034 RBS and B0015 terminator, codon-optimized LacI, TetR, cI, AraC, LuxR, sfGFP, mCherry, mScarlet, mTurquoise2 and NanoLuc, the Cello Eco1C1G1T1 gate cassettes, and 11 recombinase stages with real attB/attP and integrases. Other examples, including toggle memory and a 4-bit adder, are in the workbench at \href{https://abs0luty.github.io/synapse/}{\texttt{abs0luty.github.io/synapse}}.
 
 Complex circuits can get large. The workbench can compile constructs up to about 100 kb, more than a routine high-copy plasmid comfortably carries. A construct at that size may need a cosmid or a bacterial artificial chromosome (BAC), and the vector becomes part of the design. The workbench assembles and reports the sequence and parts. It does not choose a large-capacity vector or check that the construct is stable in one.
 

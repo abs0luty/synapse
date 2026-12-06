@@ -59,6 +59,52 @@ class Part:
     sequence: str
 
 
+@dataclass(frozen=True)
+class Inducer:
+    """A named external input line and the molecule that drives it."""
+
+    name: str
+    molecule: str = ""
+
+    def __str__(self) -> str:
+        return self.name
+
+
+@dataclass(frozen=True)
+class Reporter:
+    """A named output signal and the protein that reads it out."""
+
+    name: str
+    protein: str
+
+    def __str__(self) -> str:
+        return self.name
+
+
+def inducer(name, molecule: str | None = None) -> Inducer:
+    return Inducer(str(name), str(molecule) if molecule else "")
+
+
+def reporter(name, protein) -> Reporter:
+    choice = str(protein)
+    if choice not in REPORTERS:
+        raise ValueError(f"unknown reporter '{choice}'; choose from {list(REPORTERS)}")
+    return Reporter(str(name), choice)
+
+
+def _apply_reporter(build: dict, spec: Reporter) -> dict:
+    entry = REPORTERS[spec.protein]
+    return {
+        **build,
+        "reporter": spec.protein,
+        "reporter_label": entry["label"],
+        "reporter_kind": entry["kind"],
+        "reporter_length": entry["length"],
+        "reporter_ex": entry["ex"],
+        "reporter_em": entry["em"],
+    }
+
+
 @dataclass
 class Candidate:
     circuit: Circuit
@@ -149,16 +195,16 @@ def _promoter(name: str, gc_target: float = 50.0, strength: str = "native") -> s
 class Build:
     """Build parameters for a representative construct.
 
-    These are the five choices the workbench used to expose in the panel.
-    Pass ``Build(...)`` as ``parts`` to any design, or use its ``as_dict``
-    form where a plain mapping is expected.
+    These are the four expression and vector choices. Output reporters are
+    declared separately with ``reporter(...)``. Pass ``Build(...)`` as
+    ``parts`` to any design, or use its ``as_dict`` form where a plain
+    mapping is expected.
     """
 
     promoter: str = "native"
     rbs: str = "host"
     terminator: str = "B0015"
     backbone: str = "host"
-    reporter: str = "sfGFP"
 
     def as_dict(self) -> dict:
         return {
@@ -166,7 +212,6 @@ class Build:
             "rbs": self.rbs,
             "terminator": self.terminator,
             "backbone": self.backbone,
-            "reporter": self.reporter,
         }
 
 

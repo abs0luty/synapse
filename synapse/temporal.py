@@ -7,7 +7,7 @@ from .data import *
 from .data import _dna
 from .clocks import *
 from .construct import *
-from .construct import _promoter, _resolve_build, _cello
+from .construct import _apply_reporter, _promoter, _resolve_build, _cello
 
 @dataclass(frozen=True)
 class Cond:
@@ -16,6 +16,7 @@ class Cond:
     clock: Clock | None = None
     params: tuple = ()
     label: str = ""
+    inducer: str = ""
 
     def eval(self, t: float) -> bool:
         if self.op == "phase":
@@ -71,11 +72,46 @@ def between(t0: float, t1: float) -> Cond:
     return Cond("time_between", (), None, (float(t0), float(t1)), f"{t0:g} <= t < {t1:g}")
 
 
-def external(name: str, start: float, end: float) -> Cond:
-    """A named external enable signal, high on [start, end)."""
+def induced(name, start: float, end: float, molecule: str | None = None) -> Cond:
+    """An actual inducer present on [start, end)."""
+    if end <= start:
+        raise ValueError("induced needs end > start")
+    if isinstance(name, Inducer):
+        label = name.name
+        default_molecule = name.molecule or label
+    else:
+        label = str(name)
+        default_molecule = label
+    return Cond(
+        "external",
+        (),
+        None,
+        (label, float(start), float(end)),
+        f"{label} [{start:g}-{end:g}]",
+        str(molecule) if molecule else default_molecule,
+    )
+
+
+def external(name, start: float, end: float, inducer=None) -> Cond:
+    """Alias for an abstract external signal; prefer ``induced``."""
     if end <= start:
         raise ValueError("external needs end > start")
-    return Cond("external", (), None, (str(name), float(start), float(end)), f"{name} [{start:g}-{end:g}]")
+    if isinstance(name, Inducer):
+        label = name.name
+        molecule = name.molecule
+    else:
+        label = str(name)
+        molecule = ""
+    if inducer is not None:
+        molecule = inducer.molecule if isinstance(inducer, Inducer) else str(inducer)
+    return Cond(
+        "external",
+        (),
+        None,
+        (label, float(start), float(end)),
+        f"{label} [{start:g}-{end:g}]",
+        molecule,
+    )
 
 
 def and_(a: Cond, b: Cond) -> Cond:
@@ -182,9 +218,14 @@ def _temporal_graph(cond: Cond, output: TemporalOutput) -> tuple[list[dict], lis
             "op": c.op,
             "kind": "condition",
             "external": c.params[0] if c.op == "external" else None,
+            "inducer": c.inducer,
             "clock": c.clock.name if c.clock is not None else None,
             "params": list(c.params),
-            "meta": f"external signal {c.params[0]}" if c.op == "external" else "",
+            "meta": (
+                f"external inducer {c.inducer}" if c.op == "external" and c.inducer
+                else f"external signal {c.params[0]}" if c.op == "external"
+                else ""
+            ),
         })
     nodes.append({
         "id": "Y",
@@ -295,6 +336,8 @@ def _simulate_temporal(output: TemporalOutput, duration: float, dt: float) -> di
                 "threshold": c.threshold,
                 "reset": c.reset,
                 "retune": c.retune,
+                "inducer": c.inducer,
+                "repressors": list(c.repressors),
             }
             for c in clocks
         ],
@@ -453,14 +496,24 @@ def assemble_temporal(output: TemporalOutput, host: dict, build: dict | None = N
     repressilator = [("P_lac", "cds-TetR"), ("P_tet", "cds-cI"), ("P_R", "cds-LacI")]
     for c in clocks:
         if c.family == "repressilator":
-            for promoter, cds in repressilator:
-                chunks.append(
-                    (
-                        f"clock_{c.name}_{cds[4:]}",
-                        f"repressilator {c.name} · {promoter} → {cds[4:]}",
-                        _promoter(promoter, gc_target, build["promoter"]) + rbs + _tagged_cds(cds, c.degron, gc_target) + term,
+            if tuple(c.repressors or ()) == ("TetR", "cI", "LacI"):
+                for promoter, cds in repressilator:
+                    chunks.append(
+                        (
+                            f"clock_{c.name}_{cds[4:]}",
+                            f"repressilator {c.name} · {promoter} → {cds[4:]}",
+                            _promoter(promoter, gc_target, build["promoter"]) + rbs + _tagged_cds(cds, c.degron, gc_target) + term,
+                        )
                     )
-                )
+            else:
+                for repressor in c.repressors:
+                    chunks.append(
+                        (
+                            f"clock_{c.name}_{repressor}",
+                            f"repressilator {c.name} · {repressor} cassette",
+                            _promoter("J23100", gc_target, build["promoter"]) + rbs + _dna(f"cds-{repressor}", 700, True, gc_target) + term,
+                        )
+                    )
         elif c.family == "recombinase_counter":
             for name, attb, cds, attp in allocation[c.name]:
                 chunks.append(
@@ -549,9 +602,11 @@ class TemporalResult:
                 f"mode=temporal host={self.organism} output={self.output} duration={self.duration:g} {self.unit}"
                 + (f" toxin={self.toxin}" if self.toxin else ""),
                 f"clocks={m['clocks']} conditions={m['conditions']} duty={m['duty_cycle']:.2f} pulses={m['pulses']}",
-                f"DNA={len(self.dna)} bp GC={gc(self.dna):.1f}%",
             ]
         )
+
+    def construct_summary(self) -> str:
+        return f"DNA={len(self.dna)} bp GC={gc(self.dna):.1f}% parts={len(self.parts)}"
 
     def to_dict(self) -> dict:
         return {
@@ -594,6 +649,7 @@ class TemporalDesign:
     parts: dict | Build | None = None
     name: str = "temporal"
     unit: str = "min"
+    reporters: list | None = None
 
     def compile(self) -> TemporalResult:
         """Simulate the condition over time and assemble the temporal construct."""
@@ -603,6 +659,14 @@ class TemporalDesign:
             raise ValueError("duration and dt must be positive")
         host = HOSTS[self.organism]
         build = _resolve_build(host, self.parts)
+        if self.reporters is not None:
+            if len(self.reporters) != 1:
+                raise ValueError("TemporalDesign needs exactly one output reporter")
+            item = self.reporters[0]
+            spec = item if isinstance(item, Reporter) else reporter(self.output.name, item)
+            if spec.name != self.output.name:
+                raise ValueError(f"reporter '{spec.name}' must match temporal output '{self.output.name}'")
+            build = _apply_reporter(build, spec)
         sim = _simulate_temporal(self.output, float(self.duration), float(self.dt))
         metrics = _temporal_metrics(sim, self.output)
         nodes, edges = _temporal_graph(self.output.condition, self.output)
