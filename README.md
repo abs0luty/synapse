@@ -71,12 +71,6 @@ The technical report PDF is copied into `webapp/public/`, so it is served at `/s
 
 ## Python API
 
-All snippets below assume:
-
-```python
-ORGANISM = "E. coli K-12"
-```
-
 ### Library layout
 
 The Python library is the package in `synapse/` at the repository root. `npm run dev` and `npm run build` sync it into `webapp/public/synapse/`, where the Pyodide worker copies each module into its virtual filesystem before the program runs.
@@ -92,114 +86,45 @@ The Python library is the package in `synapse/` at the repository root. `npm run
 | `state.py` | Feedback networks and toggle memory |
 | `adder.py` | Ripple-carry binary adder |
 
-### Boolean
+### Weekly chronotherapy
+
+The chronotherapy program reads a tagged repressilator from `CLOCK_LIBRARY`, divides it into a day and a week, gates the output with IPTG, and declares sfGFP as the reporter. `Design` owns the circuit and plasmid DNA; `Simulation` owns duration, timestep and unit.
 
 ```python
-import itertools
+from synapse import *
 
-from synapse import Designer
+ORGANISM = "E. coli K-12"
+PARAMS = Build()
 
-# 1. Target function: A AND (B OR (C AND D)).
-truth = [
-    int(a and (b or (c and d)))
-    for a, b, c, d in itertools.product([0, 1], repeat=4)
-]
+# 1. Tagged repressilator from the orthogonal clock library.
+base = to_hours(tag_clock(CLOCK_LIBRARY["TetR-cI-LacI"], "ssrA-LAA"))
 
-# 2. Search up to 12 gates. The seed makes the run reproducible.
-d = Designer(organism=ORGANISM, seed=11)
-result = d.search(
-    inputs=["A", "B", "C", "D"],
-    truth_table=truth,
-    max_gates=12,
-    trials=12000,
-)
-print(result.summary())
-print(result.dna)  # assembled plasmid DNA
-```
+# 2. One pulse a day, with a two-day weekend gate.
+daily = divide_clock(base, 14, "daily")
+weekly = divide_clock(daily, 7, "weekly", phase=5/7, hold=2)
 
-### Analog
+# 3. IPTG is the treatment input.
+treatment = induced("IPTG", 0, 170)
 
-```python
-from synapse import Design, Simulation, input, add, gain, hill, reporter
-
-# 1. Two inputs in arbitrary units.
-A = input("A", 0, 100)
-B = input("B", 0, 100)
-
-# 2. Weighted sum, then a cooperative Hill threshold.
-Y = hill(add(gain(A, 1.2), gain(B, 0.8)), K=50, n=3)
-
-# 3. Compile the graph and assemble the construct.
-READOUT = reporter("Y", "sfGFP")
-design = Design(Y, organism=ORGANISM, parts=PARAMS, reporters=[READOUT])
-result = Simulation().run(design)
-print(result.summary())
-print(design.dna)  # assembled plasmid DNA
-```
-
-### Temporal / clock
-
-```python
-from synapse import Design, Simulation, clock, during, between, and_, not_, when, reporter
-
-# 1. Two daily clocks: the main phase and a veto window.
-circadian = clock("circadian", period=24, phase=0.0)
-veto = clock("veto", period=24, phase=0.5)
-
-# 2. High in the first half of the day, after day 1, unless vetoed.
+# 4. Fire only on weekdays while IPTG is present.
 Y = when(
     and_(
-        and_(during(circadian, 0.2, 0.45), between(24, 72)),
-        not_(during(veto, 0.2, 0.45)),
+        above(daily, 0.1),
+        and_(treatment, not_(above(weekly, 0.1))),
     ),
     name="Y",
 )
 
-# 3. Simulate 96 h and assemble the construct.
+# 5. Declare the reporter, build the design, and simulate it.
 READOUT = reporter("Y", "sfGFP")
 design = Design(Y, organism=ORGANISM, parts=PARAMS, reporters=[READOUT])
-sim = Simulation(duration=96, unit="h")
+sim = Simulation(duration=170, unit="h")
 result = sim.run(design)
 print(result.summary())
 print(design.dna)  # assembled plasmid DNA
 ```
 
-`ORGANISM` and `PARAMS` are ordinary Python names. The shipped examples define them at the top of the program, so the chassis and build choices are part of the code that gets saved and shared.
-
-`above(clock, level)` is the level-threshold alternative to `during`: it compares the normalized clock value (0–1) with a promoter threshold such as a Cello gate \(K\). The weekday chronotherapy example uses `above(clock, 0.1)`, not a phase window.
-
-
-### State and memory
-
-```python
-from synapse import Design, Simulation, StateNetwork, reporter
-
-# 1. Network and two external inputs.
-net = StateNetwork()
-S = net.input("S", pulses=[(20, 40)])
-R = net.input("R", pulses=[(100, 120)])
-
-# 2. Two repressors with a basal leak and cooperative repression.
-A = net.node("A", basal=1.0, gain=200.0, K=25.0, n=3.0, delta=0.5, initial=0.0, activation="or")
-B = net.node("B", basal=1.0, gain=200.0, K=25.0, n=3.0, delta=0.5, initial=80.0, activation="or")
-
-# 3. Wire the loop: S sets A, R sets B, A and B repress each other.
-net.activate(S, A)
-net.activate(A, A)
-net.repress(B, A)
-net.repress(S, B)
-net.activate(R, B)
-net.activate(B, B)
-net.repress(A, B)
-net.repress(R, A)
-
-# 4. Simulate and assemble.
-READOUT = reporter("A", "sfGFP")
-design = Design.state(net, A, organism=ORGANISM, parts=PARAMS, reporters=[READOUT])
-result = Simulation(duration=260, dt=0.25, unit="min").run(design)
-print(result.summary())
-print(design.dna)  # assembled plasmid DNA
-```
+`result.summary()` reports the simulated clock program. `design.dna` is the assembled plasmid sequence.
 
 ### Build parameters
 
@@ -211,14 +136,6 @@ print(design.dna)  # assembled plasmid DNA
 | `rbs` | `"host"`, `"strong"`, `"weak"` |
 | `terminator` | `"B0015"`, `"rrnB"`, `"td"` |
 | `backbone` | `"host"`, `"high-copy"`, `"low-copy"` |
-
-```python
-from synapse import Build, Designer
-
-ORGANISM = "E. coli K-12"
-PARAMS = Build(promoter="strong", backbone="low-copy")
-result = Designer(organism=ORGANISM, parts=PARAMS, seed=11).search(...)
-```
 
 Pass it to `Designer(..., parts=PARAMS)`, `Design(..., parts=PARAMS)`, or `Design.adder(..., parts=PARAMS)`. Omitting `parts` uses the defaults in `Build()`. Reporters are separate: declare them with `reporter(name, protein)` and pass them as `reporters=[...]`.
 
