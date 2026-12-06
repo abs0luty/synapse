@@ -293,6 +293,7 @@ def _external_walk(cond: Cond) -> list[tuple[str, float, float]]:
 def _simulate_temporal(output: TemporalOutput, duration: float, dt: float) -> dict:
     clocks = _clock_walk(output.condition)
     allocation = _allocate_integrases(clocks)
+    state_allocation = _allocate_state_outputs(clocks)
     externals = _external_walk(output.condition)
     series: dict[str, list[float]] = {f"clock:{c.name}": [] for c in clocks}
     series.update({f"signal:{name}": [] for name, _, _ in externals})
@@ -332,6 +333,7 @@ def _simulate_temporal(output: TemporalOutput, duration: float, dt: float) -> di
                 "parent": c.parent.name if c.parent else None,
                 "factor": c.factor,
                 "integrases": [entry[0] for entry in allocation.get(c.name, ())],
+                "state_outputs": [entry[0] for entry in state_allocation.get(c.name, ())],
                 "dependencies": [d.name for d in c.dependencies],
                 "threshold": c.threshold,
                 "reset": c.reset,
@@ -401,10 +403,43 @@ def _allocate_integrases(clocks: list[Clock]) -> dict[str, tuple[tuple[str, str,
     return allocation
 
 
+STATE_OUTPUTS = (
+    ("AmtR", "cds-AmtR"),
+    ("BM3R1", "cds-BM3R1"),
+    ("SrpR", "cds-SrpR"),
+    ("LacI", "cds-LacI"),
+    ("TetR", "cds-TetR"),
+    ("AraC", "cds-AraC"),
+    ("LuxR", "cds-LuxR"),
+    ("cI", "cds-cI"),
+)
+
+
+def _allocate_state_outputs(clocks: list[Clock]) -> dict[str, tuple[tuple[str, str], ...]]:
+    """Give every simultaneous counter a disjoint set of state-output proteins."""
+    allocation: dict[str, tuple[tuple[str, str], ...]] = {}
+    cursor = 0
+    for clock in clocks:
+        if clock.family != "counter":
+            continue
+        need = _counter_integrase_count(clock)
+        if not need:
+            continue
+        if cursor + need > len(STATE_OUTPUTS):
+            raise ValueError(
+                f"counter '{clock.name}' needs {need} state outputs, but only "
+                f"{len(STATE_OUTPUTS) - cursor} are left after the earlier counters"
+            )
+        allocation[clock.name] = STATE_OUTPUTS[cursor:cursor + need]
+        cursor += need
+    return allocation
+
+
 def _mod_counter_chunks(
     name: str,
     factor: int,
     integrases: tuple[tuple[str, str, str, str], ...],
+    states: tuple[tuple[str, str], ...],
     rbs: str,
     term: str,
     gc_target: float,
@@ -418,13 +453,6 @@ def _mod_counter_chunks(
     validated circuit.
     """
     bits = max(1, math.ceil(math.log2(factor)))
-    states = [
-        ("AmtR", "cds-AmtR"),
-        ("BM3R1", "cds-BM3R1"),
-        ("SrpR", "cds-SrpR"),
-        ("LacI", "cds-LacI"),
-        ("TetR", "cds-TetR"),
-    ]
     binary = format(int(factor), f"0{bits}b")
     chunks: list[tuple[str, str, str]] = []
     for i in range(bits):
@@ -490,6 +518,7 @@ def assemble_temporal(output: TemporalOutput, host: dict, build: dict | None = N
     clocks = _clock_walk(output.condition)
     conds = _cond_walk(output.condition)
     allocation = _allocate_integrases(clocks)
+    state_allocation = _allocate_state_outputs(clocks)
     chunks: list[tuple[str, str, str]] = [
         ("backbone", f"origin {build['origin']}", _dna(f"backbone-{build['backbone']}", 1400, gc_target=gc_target))
     ]
@@ -534,7 +563,17 @@ def assemble_temporal(output: TemporalOutput, host: dict, build: dict | None = N
                 )
             )
         elif c.family == "counter":
-            chunks.extend(_mod_counter_chunks(c.name, c.factor or 2, allocation[c.name], rbs, term, gc_target))
+            chunks.extend(
+                _mod_counter_chunks(
+                    c.name,
+                    c.factor or 2,
+                    allocation[c.name],
+                    state_allocation[c.name],
+                    rbs,
+                    term,
+                    gc_target,
+                )
+            )
         # external schedules do not have an oscillator CDS
     for i, c in enumerate(conds):
         if c.op == "phase":

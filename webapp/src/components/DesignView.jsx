@@ -307,6 +307,7 @@ function temporalGraph(result) {
       const factor = clockData?.factor || 2;
       const bits = Math.max(1, Math.ceil(Math.log2(factor)));
       const counterIntegrases = clockData?.integrases?.length ? clockData.integrases : integrases;
+      const counterStates = clockData?.state_outputs?.length ? clockData.state_outputs : stateOutputs;
       const binary = factor.toString(2).padStart(bits, "0");
       for (let index = 0; index < bits; index += 1) {
         const column = cursor + index;
@@ -325,7 +326,7 @@ function temporalGraph(result) {
         nodes.push({
           id: `${node.id}:bit${index}:state`,
           label: `bit ${index} state`,
-          sub: `attB/attP → ${stateOutputs[index] || "output"}`,
+          sub: `attB/attP → ${counterStates[index] || "output"}`,
           kind: "register",
           group,
           groupLabel,
