@@ -123,7 +123,7 @@ treatment = induced("IPTG", 0, 170)
 #    and the week gate says it is not the weekend.
 Y = when(
     and_(
-        above(daily, 0.1),
+        above(daily, 0.1),  # 0.1 threshold
         and_(treatment, not_(above(weekly, 0.1))),
     ),
     name="Y",

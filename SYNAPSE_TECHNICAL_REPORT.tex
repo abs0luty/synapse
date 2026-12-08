@@ -135,7 +135,7 @@
 
 For my biology project I wanted to make plants grow in drought, as a complement to the Hydrosome iGEM project. The plan was to switch off ACC deaminase in a soil bacterium as the soil dried. A 2025 study found that deleting this enzyme makes the plant close its stomata and save water \cite{hecht2025}. The circuit was a TetR-repressed promoter and an ssrA tag. I wanted the enzyme gone as soon as the soil dried. Suppressing transcription only stops new protein. Whatever is already in the cell stays there, and when the soil dries the bacteria stop growing, dilution stops, and the enzyme is still around when the plant needs it gone.
 
-I stalled for a while. I had a creative crisis and tried the stupid simple approach of controlling protein quantity by attaching degradation tags. It fixed the lifetime problem but not the plant, and eventually I stopped patching it.
+I stalled for a while. I had a creative crisis and tried the direct approach of controlling protein quantity with degradation tags. It fixed the lifetime problem but not the plant, and eventually I stopped patching it.
 
 Ethylene is a gas. It diffuses out of the leaf, its concentration is hard to set and hard to measure, and the drought response runs through several hormones at once (ABA, ethylene, cytokinin and auxin) with crosstalk at every step. ACC deaminase changes one node in that network, and the readout I cared about, water use, sits several steps away. Soil adds its own variability. Even a perfect promoter would have been a small lever on a messy system, so the plant was the wrong chassis for the question I actually wanted to ask.
 
@@ -233,7 +233,7 @@ A promoter is a gate. A repressor protein binds an operator in the promoter and 
 \end{figure}
 
 
-Figure~\ref{fig:gatesdna} shows three gates at the DNA level. A NOT gate is one operator in front of a promoter. A NOR gate is two operators on one promoter. An AND gate is two NOT gates feeding a NOR. Each row carries the truth table. The promoter-operator pair is the gate, the coding sequence is the output, and the terminator ends the transcript. A circuit is a sequence of these units, wired by the proteins they make.
+Figure~\ref{fig:gatesdna} shows three gates at the DNA level. A NOT gate is one operator inside a promoter. A NOR gate is two operators on one promoter. An AND gate is two NOT gates feeding a NOR. Each row carries the truth table. The promoter-operator pair is the gate, the coding sequence is the output, and the terminator ends the transcript. A circuit is a sequence of these units, wired by the proteins they make.
 
 
 
@@ -405,7 +405,7 @@ A hot register stores the bit in protein. The toggle memory is the canonical ver
 
 \section{Analog logic}
 
-Boolean gates are one use of a promoter. The same operator also responds gradually, and that graded response is the analog layer, built on Hill transfer functions. A Hill function is a smooth switch. The output is low below $K$, high above $K$, and the Hill coefficient $n$ sets how sharp the transition is. The $K$ is the input at which the switch is halfway on. A weighted sum is two promoters driving the same node. A ratio compares two arms. Weighted addition, subtraction, multiplication, division, ratio, gain, band-pass, logarithm, power and exponential are evaluated as a feed-forward graph. For a band-pass the first arm is a Hill activation above $K_1$ and the second a Hill repression above $K_2$, so with $K_2>K_1$ the product is high only in the window between them:
+Boolean gates are one use of a promoter. The same promoter, read through its operator, also responds gradually, and that graded response is the analog layer, built on Hill transfer functions. A Hill function is a smooth switch. The output is low below $K$, high above $K$, and the Hill coefficient $n$ sets how sharp the transition is. The $K$ is the input at which the switch is halfway on. A weighted sum is two promoters driving the same node. A ratio compares two arms. Weighted addition, subtraction, multiplication, division, ratio, gain, band-pass, logarithm, power and exponential are evaluated as a feed-forward graph. For a band-pass the first arm is a Hill activation above $K_1$ and the second a Hill repression above $K_2$, so with $K_2>K_1$ the product is high only in the window between them:
 \begin{equation}
 B(x)=\frac{x^n}{K_1^n+x^n}\cdot\frac{K_2^m}{K_2^m+x^m},
 \end{equation}
@@ -467,7 +467,7 @@ the transfer function of an incoherent feed-forward loop \cite{daniel2013,basu20
 
 \section{Clocks}
 
-Analog levels describe a steady state. Time is the other axis, and a clock is a protein oscillator plus a way to read it. The workbench can prescribe a waveform, but the more useful case is to simulate an oscillator and measure the period that comes out. The canonical three-node repressilator is a ring of three repressors. Write $x_i$ for the level of one of them, with $x_1$ repressing $x_2$, $x_2$ repressing $x_3$ and $x_3$ repressing $x_1$, so the indices wrap around the ring. Each protein is made at rate $\alpha$ until the previous repressor binds its promoter, and it leaves at its own rate $\delta$:
+Analog levels describe a steady state. Time is the other axis, and a clock is a protein oscillator plus a way to read it. The workbench can prescribe a waveform, but the more useful case is to simulate an oscillator and measure the period that comes out. The canonical three-node repressilator is a ring of three repressors. Write $x_i$ for the level of one of them, with $x_1$ repressing $x_2$, $x_2$ repressing $x_3$ and $x_3$ repressing $x_1$, so the indices wrap around the ring. Each protein is made at rate $\alpha$ until the previous repressor binds its operator, and it leaves at its own rate $\delta$:
 \begin{equation}
 \frac{dx_i}{dt}=\frac{\alpha}{1+x_{i-1}^{n}}-\delta x_i.
 \end{equation}
@@ -598,7 +598,7 @@ An oscillator gives a periodic pulse. A counter divides it into a slower schedul
 
  With a few bit registers and a modulo decode, the same clock can count days, weeks or seasons: a day register is four stages modulo 12, a week register is three stages modulo 7, and a seasonal register is four stages modulo 12. The clock is the timebase. The counters turn it into a calendar.
 
-These pieces can be combined into one circuit. A repressilator supplies the base period, a degradation tag tunes that period, recombinase stages divide it into days, weeks or seasons, and promoter thresholds read the count. That composition is what gives the workbench clocks with periods from minutes to more than a year and with a programmable output window. Simultaneous counters use disjoint integrase sets, so the same design can carry more than one register.
+These pieces can be combined into one circuit. A repressilator supplies the base period, a degradation tag tunes that period, recombinase stages divide it into days, weeks or seasons, and promoter readouts of the count set the conditions. That composition is what gives the workbench clocks with periods from minutes to more than a year and with a programmable output window. Simultaneous counters use disjoint integrase sets, so the same design can carry more than one register.
 
 
 
@@ -638,49 +638,92 @@ Different degrons therefore give the same repressilator a wider range of clock f
 
 Conditions are how a program asks questions about the cell. A time gate is a window on absolute time (\texttt{after}, \texttt{before}, \texttt{between}). A level gate is a threshold on any signal (\texttt{above}, \texttt{below}). A comparator tests one signal against another. A phase gate tests where a clock is in its cycle, and \texttt{during} is true for a phase window. All of them are multiplicative factors, so they compose with AND, OR and NOT and with experimenter inputs such as aTc or a temperature shift. Temporal logic gates have biological precedent \cite{roquet2016}.
 
-Phase is a position in the cycle, like the time on a clock face. A level condition asks whether a signal is above a threshold. A phase condition asks whether the clock is in a particular part of its cycle. The simulator tests phase directly. In a cell, a promoter reads the oscillator protein through its operator, so the phase boundary becomes a promoter $K$, and that mapping is a design assumption.
+Phase is a position in the cycle, like the time on a clock face. A level condition asks whether a signal is above a threshold. A phase condition asks whether the clock is in a particular part of its cycle. The simulator tests phase directly.
 
-A level condition uses \texttt{above(clock,K)} with the clock normalized to the promoter's 0--1 range. $K=0.1$ is a Cello gate threshold in RPU, so the clock-to-RPU mapping is a calibration assumption.
+The \textbf{promoter} is the DNA element that binds RNA polymerase and starts transcription. The \textbf{operator} is the short site beside it where a repressor binds. A repressor does not read the inducer directly either: the inducer binds the repressor and changes how tightly it holds the operator, and the operator occupancy is what changes how often RNA polymerase can start at the promoter.
+
+In a cell, the oscillator protein is a repressor. It binds the operator of a promoter, and the fraction bound sets that promoter's output, so a phase boundary becomes a threshold on the repressor level. That mapping is a design assumption.
+
+A level condition can be written on either side of the regulator. Checking the \textbf{inducer amount} asks how much IPTG or aTc is present; the inducer binds the repressor and changes how much of it holds the operator, so the condition follows the inducer concentration through a Hill curve. Checking the \textbf{repressor} asks how much repressor protein is present, for example the oscillator repressor that a promoter reads; operator occupancy then follows the repressor level through a Hill curve with the same half-saturation $K$. The simulator treats either signal as a number and compares it with $K$. At the bench the calibrations differ: the inducer amount is set by the experimenter and measured in the medium, while the repressor level is measured in RPU against a reference promoter. A level condition uses \texttt{above(clock,K)} with the clock normalized to 0--1; $K=0.1$ is a Cello gate threshold in RPU, so the clock-to-RPU mapping is a calibration assumption.
+
+RPU stands for relative promoter unit. One RPU is the output of a reference promoter, usually \texttt{BBa\_J23101} with a standard RBS and a GFP reporter, measured in the same strain, medium and instrument as the promoter being tested. A promoter that makes half as much reporter is 0.5 RPU. Because RPU is a ratio, the arbitrary fluorescence units cancel, so a threshold such as $K=0.1$ RPU means the same fraction of the reference in any lab that uses the same reference. It is not a concentration and not an absolute protein level: the reference and the test promoter have to be measured in the same run, and the value moves with plasmid copy number, RBS and growth rate. The part library carries J23101 as the 1 RPU reference; promoters without a measured RPU value are marked as design entries.
 
 \begin{figure}[!ht]
 \centering
-\resizebox{0.9\textwidth}{!}{%
+\resizebox{0.95\textwidth}{!}{%
 \begin{tikzpicture}[>=Latex,font=\sffamily\scriptsize,x=1cm,y=1cm,every node/.style={rounded corners=2pt}]
-  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,6.5) {aTc $<A$};
-  \draw[rule,line width=1.1pt] (0,5.4) -- (8.2,5.4);
-  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (1.0,5.4) {$P_{tet}$};
-  \node[draw=ink,fill=white,minimum width=0.3cm,minimum height=0.4cm,inner sep=0pt] at (1.75,5.4) {};
-  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (2.25,5.4) {};
-  \node[draw=ink,fill=wash,minimum width=1.2cm,minimum height=0.4cm] at (3.3,5.4) {sfGFP};
-  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (4.35,5.4) {T};
-  \node[circle,draw=ink,fill=white,minimum size=0.6cm,inner sep=0pt] (t1) at (1.75,6.2) {TetR};
-  \draw[->,thick] (t1.south) -- (1.75,5.62);
-  \node[draw=accent,fill=white,minimum width=0.8cm,minimum height=0.35cm,font=\tiny] (r1) at (0.8,4.4) {RNAP};
-  \draw[->,thick,accent] (r1.north) -- (1.0,5.1);
-  \draw[fail,thick] (0.85,4.72) -- (1.15,5.0);
-  \draw[fail,thick] (0.85,5.0) -- (1.15,4.72);
-  \node[text=fail,font=\tiny] at (2.3,4.65) {RNAP blocked};
-  \node[anchor=west,text=muted,font=\tiny] at (5.2,5.65) {output off};
 
-  \node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,3.95) {aTc $>A$};
-  \draw[rule,line width=1.1pt] (0,2.7) -- (8.2,2.7);
-  \node[draw=accent,fill=accentlight,minimum width=0.9cm,minimum height=0.4cm] at (1.0,2.7) {$P_{tet}$};
-  \node[draw=ink,fill=white,minimum width=0.3cm,minimum height=0.4cm,inner sep=0pt] at (1.75,2.7) {};
-  \node[diamond,draw=ink,fill=white,minimum size=0.16cm,inner sep=0pt] at (2.25,2.7) {};
-  \node[draw=ink,fill=wash,minimum width=1.2cm,minimum height=0.4cm] at (3.3,2.7) {sfGFP};
-  \node[draw=warm,fill=warmlight,minimum width=0.4cm,minimum height=0.4cm,font=\tiny] at (4.35,2.7) {T};
-  \node[circle,draw=ink,fill=white,minimum size=0.6cm,inner sep=0pt] (t2) at (1.75,3.55) {TetR};
-  \node[regular polygon,regular polygon sides=6,draw=warm,fill=warmlight,minimum size=0.5cm,inner sep=0pt,font=\tiny] (atc) at (0.5,3.55) {aTc};
-  \draw[->,thick,warm] (atc.east) -- (1.4,3.55);
-  \draw[dashed,rule] (1.75,2.92) -- (1.75,3.2);
-  \node[draw=accent,fill=white,minimum width=0.8cm,minimum height=0.35cm,font=\tiny] (r2) at (0.8,1.7) {RNAP};
-  \draw[->,thick,accent] (r2.north) -- (1.0,2.42);
-  \draw[->,thick,accent] (1.2,1.7) .. controls (2.6,1.15) and (4.2,1.15) .. (5.1,1.7);
-  \node[text=accent,font=\tiny] at (3.0,1.08) {transcription};
-  \node[anchor=west,text=muted,font=\tiny] at (5.2,2.95) {output on};
+\node[anchor=west,text=ink,font=\sffamily\bfseries\scriptsize] at (0,6.6) {inducer check};
+\node[anchor=west,text=ink,font=\sffamily\bfseries\scriptsize] at (6.2,6.6) {repressor check};
+
+% left, aTc < A
+\node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,6.1) {aTc $<A$};
+\draw[rule,line width=1.1pt] (0,5.4) -- (5.4,5.4);
+\node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.4cm] at (0.9,5.4) {$P_{tet}$};
+\node[draw=ink,fill=white,minimum width=0.25cm,minimum height=0.4cm,inner sep=0pt] at (1.55,5.4) {};
+\node[diamond,draw=ink,fill=white,minimum size=0.14cm,inner sep=0pt] at (1.8,5.4) {};
+\node[draw=ink,fill=wash,minimum width=1.0cm,minimum height=0.4cm] at (2.6,5.4) {sfGFP};
+\node[draw=warm,fill=warmlight,minimum width=0.35cm,minimum height=0.4cm,font=\tiny] at (3.45,5.4) {T};
+\node[circle,draw=ink,fill=white,minimum size=0.55cm,inner sep=0pt] (t1) at (1.55,6.2) {TetR};
+\draw[->,thick] (t1.south) -- (1.55,5.62);
+\node[draw=accent,fill=white,minimum width=0.75cm,minimum height=0.32cm,font=\tiny] (r1) at (0.55,4.4) {RNAP};
+\draw[->,thick,accent] (r1.north) -- (0.9,5.1);
+\draw[fail,thick] (0.72,4.72) -- (1.02,5.0);
+\draw[fail,thick] (0.72,5.0) -- (1.02,4.72);
+\node[anchor=west,text=fail,font=\tiny] at (1.55,4.65) {RNAP blocked};
+\node[anchor=west,text=muted,font=\tiny] at (3.95,5.62) {output off};
+
+% left, aTc > A
+\node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (0,3.95) {aTc $>A$};
+\draw[rule,line width=1.1pt] (0,2.7) -- (5.4,2.7);
+\node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.4cm] at (0.9,2.7) {$P_{tet}$};
+\node[draw=ink,fill=white,minimum width=0.25cm,minimum height=0.4cm,inner sep=0pt] at (1.55,2.7) {};
+\node[diamond,draw=ink,fill=white,minimum size=0.14cm,inner sep=0pt] at (1.8,2.7) {};
+\node[draw=ink,fill=wash,minimum width=1.0cm,minimum height=0.4cm] at (2.6,2.7) {sfGFP};
+\node[draw=warm,fill=warmlight,minimum width=0.35cm,minimum height=0.4cm,font=\tiny] at (3.45,2.7) {T};
+\node[circle,draw=ink,fill=white,minimum size=0.55cm,inner sep=0pt] (t2) at (1.55,3.55) {TetR};
+\node[regular polygon,regular polygon sides=6,draw=warm,fill=warmlight,minimum size=0.45cm,inner sep=0pt,font=\tiny] (atc) at (0.35,3.25) {aTc};
+\draw[->,thick,warm] (atc.east) -- (1.25,3.5);
+\draw[dashed,rule] (1.55,2.92) -- (1.55,3.2);
+\node[draw=accent,fill=white,minimum width=0.75cm,minimum height=0.32cm,font=\tiny] (r2) at (0.55,1.7) {RNAP};
+\draw[->,thick,accent] (r2.north) -- (0.9,2.42);
+\draw[->,thick,accent] (1.0,1.7) .. controls (2.1,1.15) and (3.2,1.15) .. (3.6,1.7);
+\node[text=accent,font=\tiny] at (2.3,1.08) {transcription};
+\node[anchor=west,text=muted,font=\tiny] at (3.95,2.92) {output on};
+
+\node[anchor=west,text=muted,font=\tiny] at (0,0.3) {$P_{tet}$ = promoter \quad box = operator \quad $\diamond$ = start};
+
+% right, TetR low
+\node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (6.2,6.1) {TetR low};
+\draw[rule,line width=1.1pt] (6.2,5.4) -- (11.4,5.4);
+\node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.4cm] at (7.1,5.4) {$P_{tet}$};
+\node[draw=ink,fill=white,minimum width=0.25cm,minimum height=0.4cm,inner sep=0pt] at (7.75,5.4) {};
+\node[diamond,draw=ink,fill=white,minimum size=0.14cm,inner sep=0pt] at (8.0,5.4) {};
+\node[draw=ink,fill=wash,minimum width=1.0cm,minimum height=0.4cm] at (8.8,5.4) {sfGFP};
+\node[draw=warm,fill=warmlight,minimum width=0.35cm,minimum height=0.4cm,font=\tiny] at (9.65,5.4) {T};
+\node[anchor=west,text=muted,font=\tiny] at (10.15,5.62) {output on};
+\node[draw=accent,fill=white,minimum width=0.75cm,minimum height=0.32cm,font=\tiny] (r3) at (6.75,4.4) {RNAP};
+\draw[->,thick,accent] (r3.north) -- (7.1,5.1);
+
+% right, TetR high
+\node[anchor=west,text=ink,font=\sffamily\bfseries\tiny] at (6.2,3.4) {TetR high};
+\draw[rule,line width=1.1pt] (6.2,2.7) -- (11.4,2.7);
+\node[draw=accent,fill=accentlight,minimum width=0.8cm,minimum height=0.4cm] at (7.1,2.7) {$P_{tet}$};
+\node[draw=ink,fill=white,minimum width=0.25cm,minimum height=0.4cm,inner sep=0pt] at (7.75,2.7) {};
+\node[diamond,draw=ink,fill=white,minimum size=0.14cm,inner sep=0pt] at (8.0,2.7) {};
+\node[draw=ink,fill=wash,minimum width=1.0cm,minimum height=0.4cm] at (8.8,2.7) {sfGFP};
+\node[draw=warm,fill=warmlight,minimum width=0.35cm,minimum height=0.4cm,font=\tiny] at (9.65,2.7) {T};
+\node[anchor=west,text=muted,font=\tiny] at (10.15,2.92) {output off};
+\node[circle,draw=ink,fill=white,minimum size=0.55cm,inner sep=0pt] (t4) at (7.75,3.5) {TetR};
+\draw[->,thick] (t4.south) -- (7.75,2.92);
+\node[draw=accent,fill=white,minimum width=0.75cm,minimum height=0.32cm,font=\tiny] (r4) at (6.75,1.7) {RNAP};
+\draw[->,thick,accent] (r4.north) -- (7.1,2.42);
+\draw[fail,thick] (6.92,2.02) -- (7.22,2.3);
+\draw[fail,thick] (6.92,2.3) -- (7.22,2.02);
+\node[anchor=west,text=fail,font=\tiny] at (7.75,1.95) {RNAP blocked};
 \end{tikzpicture}%
 }
-\caption{A promoter reads an input as a condition. Below the inducer threshold $A$, TetR occupies the operator and blocks RNAP, so the output is off. Above $A$, TetR is released, RNAP transcribes, and the output is on.}
+\caption{Two ways a level condition is read. Left: the experimenter sets the inducer amount. Below $A$, TetR holds the operator, RNA polymerase cannot start at the promoter, and the output is off; above $A$, the inducer pulls TetR off, and the output is on. Right: the circuit reads the repressor amount itself. A low TetR level leaves the operator free and the output on; a high level occupies the operator and switches the output off. Both readings pass through the same operator and promoter.}
 \label{fig:phase}
 \end{figure}
 
@@ -695,7 +738,7 @@ The activation arm exceeds the repression arm when $a/K_a>b/K_b$, so the ratio o
 \needspace{10\baselineskip}
 \section{Inputs and sensors}
 
-A temporal program needs signals the cell can read: an inducer added in the lab, a metabolite, a change in temperature, oxygen or pH, or light. In the workbench any of these is an external signal with a value over time. The compiler treats it as a number, and the promoter treats it as a threshold. Where the signal comes from does not change the logic. Figure~\ref{fig:inputs} groups the inputs the model can read.
+A temporal program needs signals the cell can read: an inducer added in the lab, a metabolite, a change in temperature, oxygen or pH, or light. In the workbench any of these is an external signal with a value over time. The compiler treats it as a number, and the gene that reads it turns that number into a threshold. Where the signal comes from does not change the logic. Figure~\ref{fig:inputs} groups the inputs the model can read.
 
 \begin{figure}[H]
 \centering
@@ -757,7 +800,7 @@ A temporal program needs signals the cell can read: an inducer added in the lab,
 \label{fig:inputs}
 \end{figure}
 
-The best-characterised inputs are the lab inducers already in the library: aTc through TetR, IPTG through LacI, and arabinose through AraC. A user can add them as a step, a pulse or a ramp, as in the treatment input of the chronotherapy example. The promoter response is a Hill curve with a half-saturation $K$ and a coefficient $n$. The workbench uses $K$ as a design threshold. In a real strain it has to be measured for the promoter and for the inducer range the experiment can reach.
+The best-characterised inputs are the lab inducers already in the library: aTc through TetR, IPTG through LacI, and arabinose through AraC. A user can add them as a step, a pulse or a ramp, as in the treatment input of the chronotherapy example. The inducer binds the regulator, the regulator binds or leaves the operator, and the promoter output follows a Hill curve with a half-saturation $K$ and a coefficient $n$. The workbench uses $K$ as a design threshold. In a real strain it has to be measured for the promoter and for the inducer range the experiment can reach.
 
 Environmental signals are harder to use. A temperature shift can be read by heat-shock or cold-shock promoters, oxygen by FNR-dependent promoters, and light by optogenetic systems. pH, metabolites and quorum signals have their own sensor proteins. Each of these couples the signal to the promoter through a regulatory cascade, so the response is slower and narrower than with an inducer, and the same signal often changes growth, dilution and degradation at the same time. The workbench can put any of these signals into a condition: above a threshold, inside a window, or held for a time. What it cannot do is predict the sensor. The parameters have to come from measurements, and the model does not simulate the sensor chemistry, the transport of the inducer, or the cell's response to stress. That is enough to check whether the logic and the timing are plausible. It is not enough to promise that the promoter will behave as drawn.
 
@@ -835,7 +878,7 @@ The model is a design-rule calculator, not a calibrated strain model. The parame
 
 \section{Reproducing a target signal}\label{sec:reproduce}
 
-The part library includes a waveform-reproduction check. It asks whether a chosen degradation tag and promoter can follow a desired signal. Figure~\ref{fig:reprocircuit} shows the genetic circuit behind the check. An inducer sets the promoter output, the promoter drives the target protein, and a degradation tag sets how quickly that protein is removed. The implementation has three steps.
+The part library includes a waveform-reproduction check. It asks whether a chosen degradation tag and promoter can follow a desired signal. Figure~\ref{fig:reprocircuit} shows the genetic circuit behind the check. An inducer sets how much repressor is bound to the operator, which sets the promoter output; the promoter drives the target protein, and a degradation tag sets how quickly that protein is removed. The implementation has three steps.
 
 \begin{figure}[H]
 \centering
@@ -965,7 +1008,7 @@ treatment = induced("IPTG", 0, 170)
 #    and the week gate says it is not the weekend.
 Y = when(
     and_(
-        above(daily, 0.1),
+        above(daily, 0.1),  # 0.1 threshold
         and_(treatment, not_(above(weekly, 0.1))),
     ),
     name="Y",
@@ -979,7 +1022,7 @@ result = sim.run(design)
 print(result.summary())
 \end{lstlisting}
 
-The compiler maps the description onto parts in three steps. First, each condition becomes a promoter threshold: \texttt{above(daily, 0.1)} is a promoter whose $K$ is 0.1 in RPU, and \texttt{during(clock,s,e)} is a phase window. Second, the conditions are reduced to a NOT/AND netlist. Third, the netlist is assembled into cassettes on a backbone. Figure~\ref{fig:pipeline} shows the compiled graph for this program.
+The compiler maps the description onto parts in three steps. First, each level condition becomes a threshold on a promoter's output: \texttt{above(daily, 0.1)} is a promoter whose $K$ is 0.1 in RPU, and \texttt{during(clock,s,e)} is a phase window. Second, the conditions are reduced to a NOT/AND netlist. Third, the netlist is assembled into cassettes on a backbone. Figure~\ref{fig:pipeline} shows the compiled graph for this program.
 
 \begin{figure}[p]
 \centering
