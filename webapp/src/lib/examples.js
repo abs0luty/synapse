@@ -102,7 +102,7 @@ export const TEMPORAL_EXAMPLES = [
     code: `${IMPORT}
 # Chassis and build parameters.
 ORGANISM = "E. coli K-12"
-PARAMS = Build()
+PARAMS = Build(backbone="low-copy")  # pSC101, low copy for this large construct
 
 # Weekly chronotherapy: one pulse a day, weekdays only,
 # and only while the treatment lasts.

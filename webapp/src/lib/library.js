@@ -57,6 +57,23 @@ const RAW = [
     notes: "Real pBR322 sequence; the workbench default E. coli backbone.",
   },
   {
+    id: "backbone_psc101",
+    name: "pSC101",
+    category: "Backbone",
+    type: "low-copy cloning vector",
+    host: "E. coli K-12",
+    medium: "LB",
+    temperature: 37,
+    params: [
+      ["Copy number", "low", "qualitative"],
+      ["Selection", "tetracycline", "—"],
+      ["Length", "9263", "bp"],
+    ],
+    status: "registry",
+    source: "NCBI X01654.1",
+    notes: "Real pSC101 sequence; low-copy backbone for large constructs.",
+  },
+  {
     id: "degron_ssra",
     name: "ssrA-LAA",
     category: "Degron",

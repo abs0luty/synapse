@@ -199,6 +199,10 @@ class Build:
     declared separately with ``reporter(...)``. Pass ``Build(...)`` as
     ``parts`` to any design, or use its ``as_dict`` form where a plain
     mapping is expected.
+
+    ``backbone`` accepts ``"host"`` (the chassis default; pBR322 for E. coli),
+    ``"high-copy"`` (pUC) or ``"low-copy"`` (pSC101). Large constructs should
+    use ``"low-copy"``; pUC is a poor carrier beyond a few tens of kb.
     """
 
     promoter: str = "native"
@@ -218,6 +222,8 @@ class Build:
 def _resolve_build(host: dict, parts: dict | Build | None) -> dict:
     if isinstance(parts, Build):
         parts = parts.as_dict()
+    if isinstance(parts, dict) and "backbone_choice" in parts:
+        return dict(parts)
     raw = dict(BUILD_DEFAULTS)
     raw.update(parts or {})
     promoter = raw.get("promoter", "native")
@@ -229,9 +235,9 @@ def _resolve_build(host: dict, parts: dict | Build | None) -> dict:
     term = TERM_VARIANTS.get(term_choice, host["term"])
     backbone_choice = raw.get("backbone", "host")
     if backbone_choice == "host":
-        backbone, origin = host["backbone"], host["origin"]
+        backbone, origin = host["backbone"], host["backbone"]
     else:
-        backbone, origin = BACKBONE_VARIANTS.get(backbone_choice, (host["backbone"], host["origin"]))
+        backbone, origin = BACKBONE_VARIANTS.get(backbone_choice, (host["backbone"], host["backbone"]))
     reporter_choice = raw.get("reporter", "sfGFP")
     reporter = REPORTERS.get(reporter_choice, REPORTERS["sfGFP"])
     return {

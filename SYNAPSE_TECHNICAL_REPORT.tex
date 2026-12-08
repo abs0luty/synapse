@@ -987,7 +987,7 @@ from synapse import *
 
 # Chassis and build parameters.
 ORGANISM = "E. coli K-12"
-PARAMS = Build()
+PARAMS = Build(backbone="low-copy")  # pSC101, low copy for this large construct
 
 # Weekly chronotherapy: one pulse a day, weekdays only,
 # and only while the treatment lasts.
@@ -1067,7 +1067,7 @@ One detail in that pipeline is the counter. The day register is four stages and 
 
 Every design assembles into a backbone followed by cassettes. A cassette is promoter, RBS, CDS and terminator. The DNA layer uses real sequences where the library has them: pUC19 and pBR322 backbones, J23100/J23119 promoters, B0034 RBS and B0015 terminator, codon-optimized LacI, TetR, cI, AraC, LuxR, sfGFP, mCherry, mScarlet, mTurquoise2 and NanoLuc, the Cello Eco1C1G1T1 gate cassettes, and 11 recombinase stages with real attB/attP and integrases. Other examples, including toggle memory and a 4-bit adder, are in the workbench at \href{https://abs0luty.github.io/synapse/}{\texttt{abs0luty.github.io/synapse}}.
 
-Complex circuits can get large. The workbench can compile constructs up to about 100 kb, more than a routine high-copy plasmid comfortably carries. A construct at that size may need a cosmid or a bacterial artificial chromosome (BAC), and the vector becomes part of the design. The workbench assembles and reports the sequence and parts. It does not choose a large-capacity vector or check that the construct is stable in one.
+Complex circuits can get large. The workbench can compile constructs up to about 100 kb, more than a routine high-copy plasmid comfortably carries. The build takes a backbone choice: pUC (high copy), pBR322 (the E. coli default, moderate copy) or pSC101 (low copy). A construct of tens of kb should use the low-copy option; at the top of the range it may need a cosmid or a bacterial artificial chromosome (BAC). The workbench assembles and reports the sequence and parts, and it warns when a large construct is left on a high-copy backbone. It does not check that the construct is stable in the chosen vector.
 
 
 \begin{figure}[H]

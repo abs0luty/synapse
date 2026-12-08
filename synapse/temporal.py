@@ -723,6 +723,10 @@ class TemporalDesign:
             f"duty={metrics['duty_cycle']:.2f} pulses={metrics['pulses']} first_on={metrics['first_on_min']}",
             f"assembled {len(dna)} bp from {len(parts)} parts; GC={gc(dna):.1f}%",
         ]
+        if len(dna) > 30000 and build["backbone"] != "pSC101":
+            logs.append(
+                f"warning: {len(dna)} bp construct; choose Build(backbone=\"low-copy\") for the pSC101 vector"
+            )
         return TemporalResult(
             organism=self.organism,
             host=host,
