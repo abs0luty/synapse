@@ -160,7 +160,7 @@ const RAW = [
     params: [
       ["Input", "LacI", "clock protein"],
       ["Output", "AmtR", "Cello regulator"],
-      ["K", "22", "model a.u."],
+      ["K", "22", "design a.u."],
       ["n", "2.8", "Hill coefficient"],
     ],
     status: "design",
@@ -178,7 +178,7 @@ const RAW = [
     params: [
       ["Input", "TetR", "clock protein"],
       ["Output", "BM3R1", "Cello regulator"],
-      ["K", "18", "model a.u."],
+      ["K", "18", "design a.u."],
       ["n", "3.1", "Hill coefficient"],
     ],
     status: "design",
@@ -196,7 +196,7 @@ const RAW = [
     params: [
       ["Input", "cI", "clock protein"],
       ["Output", "SrpR", "Cello regulator"],
-      ["K", "25", "model a.u."],
+      ["K", "25", "design a.u."],
       ["n", "3.0", "Hill coefficient"],
     ],
     status: "design",
@@ -423,44 +423,6 @@ const RAW = [
     notes: "Genome-verified attachment site for the TP901 counter stage.",
   },
   {
-    id: "j23100",
-    name: "J23100",
-    category: "Promoter",
-    type: "constitutive",
-    host: "E. coli K-12",
-    medium: "LB",
-    temperature: 37,
-    sequence: "TTGACGGCTAGCTCAGTCCTAGGTACAGTGCTAGC",
-    params: [
-      ["Strength", "1.00", "relative"],
-      ["Leak", "0", "%"],
-      ["K", "—", "not regulated"],
-      ["n", "—", "not regulated"],
-    ],
-    status: "registry",
-    source: "iGEM Registry / Anderson promoter collection",
-    notes: "Strong constitutive promoter; used as a reference for promoter strength.",
-  },
-  {
-    id: "j23119",
-    name: "J23119",
-    category: "Promoter",
-    type: "constitutive",
-    host: "E. coli K-12",
-    medium: "LB",
-    temperature: 37,
-    sequence: "TTGACAGCTAGCTCAGTCCTAGGTATAATGCTAGC",
-    params: [
-      ["Strength", "0.95", "relative"],
-      ["Leak", "0", "%"],
-      ["K", "—", "not regulated"],
-      ["n", "—", "not regulated"],
-    ],
-    status: "registry",
-    source: "iGEM Registry / Anderson promoter collection",
-    notes: "Constitutive promoter close in strength to J23100.",
-  },
-  {
     id: "p_lac",
     name: "P_lac",
     category: "Promoter",
@@ -470,7 +432,7 @@ const RAW = [
     temperature: 37,
     sequence: "TTTACACTTTATGCTTCCGGCTCGTATGTTGTGTGGAATTGTGAGCGGATAACAATTTCACACAGGAAACAGCT",
     params: [
-      ["K", "22", "model a.u."],
+      ["K", "22", "design a.u."],
       ["n", "2.8", "Hill coefficient"],
       ["Leak", "4", "% of max"],
       ["Dynamic range", "30", "fold"],
@@ -489,7 +451,7 @@ const RAW = [
     temperature: 30,
     sequence: "TCCCTATCAGTGATAGAGATTGACATCCCTATCAGTGATAGAGATACTGAGCAC",
     params: [
-      ["K", "18", "model a.u."],
+      ["K", "18", "design a.u."],
       ["n", "3.1", "Hill coefficient"],
       ["Leak", "3", "% of max"],
       ["Dynamic range", "35", "fold"],
@@ -508,7 +470,7 @@ const RAW = [
     temperature: 37,
     sequence: "TTGACATATTTGTGTATAATGTTGTGTGTTTATTCCAAAAGATCTATTTAAAGGTATTGACAATTTGTCA",
     params: [
-      ["K", "35", "model a.u."],
+      ["K", "35", "design a.u."],
       ["n", "2.4", "Hill coefficient"],
       ["Leak", "6", "% of max"],
       ["Dynamic range", "20", "fold"],
@@ -527,7 +489,7 @@ const RAW = [
     temperature: 30,
     sequence: "TTGACATATTTGTGTATAATGTTGTGTGACCTGTAGGATCGTACAGGTTTACGCAAGAAAATGG",
     params: [
-      ["K", "40", "model a.u."],
+      ["K", "40", "design a.u."],
       ["n", "2.0", "Hill coefficient"],
       ["Leak", "5", "% of max"],
       ["Dynamic range", "25", "fold"],
@@ -546,7 +508,7 @@ const RAW = [
     temperature: 37,
     sequence: "ACGTTAAATCTATCACCGCAAGGGATAAATATCTAACACCGTGCGTGTTGACTATTTTACCTCTGGCGGTGATAATGGTTGC",
     params: [
-      ["K", "25", "model a.u."],
+      ["K", "25", "design a.u."],
       ["n", "3.0", "Hill coefficient"],
       ["Leak", "2", "% of max"],
       ["Dynamic range", "40", "fold"],
@@ -824,7 +786,7 @@ const RAW = [
     length: 2200,
     sequenceNote: "Assembled from P_lac + B0034 + lacI CDS + B0015; sequence emitted at compile time.",
     params: [
-      ["K", "22", "model a.u."],
+      ["K", "22", "design a.u."],
       ["n", "2.8", "Hill coefficient"],
       ["Fan-out", "4", "downstream promoters"],
     ],
@@ -843,8 +805,8 @@ const RAW = [
     length: 2600,
     sequenceNote: "Assembled from a two-operator promoter + B0034 + CDS + B0015.",
     params: [
-      ["K1", "22", "model a.u."],
-      ["K2", "18", "model a.u."],
+      ["K1", "22", "design a.u."],
+      ["K2", "18", "design a.u."],
       ["n", "3.0", "Hill coefficient"],
       ["Fan-out", "3", "downstream promoters"],
     ],
@@ -1249,8 +1211,56 @@ const CELLO_RAW = CELLO_GATES.map((gate) => ({
   notes: `Characterized NOR gate cassette (${gate.promoter}); sequence includes promoter, ribozyme, RBS, CDS and terminator.`,
 }));
 
+const ANDERSON_PROMOTER_DATA = [
+  ["J23100", "TTGACGGCTAGCTCAGTCCTAGGTACAGTGCTAGC", 1.0],
+  ["J23101", "TTTACAGCTAGCTCAGTCCTAGGTATTATGCTAGC", 0.7],
+  ["J23102", "TTGACAGCTAGCTCAGTCCTAGGTACTGTGCTAGC", 0.86],
+  ["J23103", "CTGATAGCTAGCTCAGTCCTAGGGATTATGCTAGC", 0.01],
+  ["J23104", "TTGACGGCTAGCTCAGTCCTAGGTATTGTGCTAGC", 0.72],
+  ["J23105", "TTTACGGCTAGCTCAGTCCTAGGTACTATGCTAGC", 0.24],
+  ["J23106", "TTTACGGCTAGCTCAGTCCTAGGTATAGTGCTAGC", 0.47],
+  ["J23107", "TTTACGGCTAGCTCAGCCCTAGGTATTATGCTAGC", 0.36],
+  ["J23108", "CTGACAGCTAGCTCAGTCCTAGGTATAATGCTAGC", 0.51],
+  ["J23109", "TTTACAGCTAGCTCAGTCCTAGGGACTGTGCTAGC", 0.04],
+  ["J23110", "TTTACGGCTAGCTCAGTCCTAGGTACAATGCTAGC", 0.33],
+  ["J23111", "TTGACGGCTAGCTCAGTCCTAGGTATAGTGCTAGC", 0.58],
+  ["J23112", "CTGATAGCTAGCTCAGTCCTAGGGATTATGCTAGC", 0.0],
+  ["J23113", "CTGATGGCTAGCTCAGTCCTAGGGATTATGCTAGC", 0.01],
+  ["J23114", "TTTATGGCTAGCTCAGTCCTAGGTACAATGCTAGC", 0.1],
+  ["J23115", "TTTATAGCTAGCTCAGCCCTTGGTACAATGCTAGC", 0.15],
+  ["J23116", "TTGACAGCTAGCTCAGTCCTAGGGACTATGCTAGC", 0.16],
+  ["J23117", "TTGACAGCTAGCTCAGTCCTAGGGATTGTGCTAGC", 0.06],
+  ["J23118", "TTGACGGCTAGCTCAGTCCTAGGTATTGTGCTAGC", 0.56],
+  ["J23119", "TTGACAGCTAGCTCAGTCCTAGGTATAATGCTAGC", null],
+];
+
+const ANDERSON_PROMOTERS = ANDERSON_PROMOTER_DATA.map(([name, sequence, relative]) => ({
+  id: name.toLowerCase(),
+  name,
+  category: "Promoter",
+  type: "constitutive",
+  host: "E. coli K-12",
+  medium: "LB",
+  temperature: 37,
+  sequence,
+  params: [
+    ["RPU", name === "J23101" ? "1.00" : "—", name === "J23101" ? "reference" : "not measured"],
+    ["Relative", relative === null ? "—" : relative.toFixed(2), "J23100 = 1 (2006 assay)"],
+    ["Leak", "0", "%"],
+    ["K", "—", "not regulated"],
+    ["n", "—", "not regulated"],
+  ],
+  status: "registry",
+  source: "iGEM Registry / Anderson promoter collection; relative strength from the 2006 Berkeley assay",
+  notes:
+    name === "J23101"
+      ? "RPU reference: 1 RPU by definition, measured as BBa_I20260 (J23101-B0034-GFP) in supplemented M9 at 37 C (Kelly et al. 2009). The relative strength comes from a different assay and is not RPU."
+      : "Anderson constitutive promoter. No J23101-referenced RPU value is stored; the relative strength is a 2006 assay ratio, not RPU.",
+}));
+
 export const LIBRARY = [
   ...RAW,
+  ...ANDERSON_PROMOTERS,
   ...EXTRA_RECOMBINASES,
   RECOMBINASE_REGISTER,
   ...RECOMBINASE_STATES,
