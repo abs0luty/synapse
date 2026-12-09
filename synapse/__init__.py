@@ -119,6 +119,7 @@ __all__ = [
     "tag_clock",
     "to_days",
     "to_hours",
+    "nor_latch",
     "toggle_switch",
     "trace_clock",
     "when",

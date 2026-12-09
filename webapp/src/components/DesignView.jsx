@@ -1112,9 +1112,9 @@ function StateDesignView({ result, graph, sim, stateSpec, onStateSpec, selectedN
       {sim ? <SignalStrip sim={sim} output={result.output} /> : null}
 
       <div className="metric-grid">
-        <Metric label="Switches" value={m.switches} hint="Rising or falling crossings of 50 a.u." />
+        <Metric label="Switches" value={m.switches} hint="Rising or falling crossings of half the node maximum." />
         <Metric label="Final output" value={m.final_output.toFixed(1)} />
-        <Metric label="Memory retained" value={m.memory_retained ? "yes" : "no"} hint="At least one state node remains above 50 a.u. after the last input pulse." />
+        <Metric label="Memory retained" value={m.memory_retained ? "yes" : "no"} hint="At least one state node remains above half its maximum after the last input pulse." />
         <Metric label="First on" value={m.first_on_min === null ? "—" : `${m.first_on_min.toFixed(0)} ${result.unit}`} />
         <Metric label="State nodes" value={m.states} />
         <Metric label="Inputs" value={m.inputs} />

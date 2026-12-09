@@ -4,9 +4,9 @@ from dataclasses import dataclass, field, replace
 import math
 from typing import Iterable
 from .data import *
-from .data import _dna
+from .data import _dna, _degron_delta
 from .construct import *
-from .construct import _apply_reporter, _promoter, _resolve_build, _cello
+from .construct import _apply_reporter, _promoter, _resolve_build, _cello, _cello_gate
 
 # ---------------------------------------------------------------------------
 # Stateful / feedback layer
@@ -42,6 +42,7 @@ class StateNode:
     initial: float = 0.0
     vmax: float = 100.0
     activation: str = "and"
+    gate: str = ""
     activators: list = field(default_factory=list)
     repressors: list = field(default_factory=list)
 
@@ -83,12 +84,13 @@ class StateNetwork:
         initial: float = 0.0,
         vmax: float = 100.0,
         activation: str = "and",
+        gate: str = "",
     ) -> StateNode:
         if activation not in ("and", "or"):
             raise ValueError("activation must be 'and' or 'or'")
         entry = StateNode(
             str(name), float(basal), float(gain), float(K), float(n),
-            float(delta), float(initial), float(vmax), activation,
+            float(delta), float(initial), float(vmax), activation, str(gate),
         )
         self.nodes.append(entry)
         return entry
@@ -179,6 +181,7 @@ def _simulate_state(network: StateNetwork, duration: float, dt: float) -> dict:
         "series": series,
         "inputs": [entry.name for entry in network.inputs],
         "states": [node.name for node in network.nodes],
+        "vmax": {node.name: node.vmax for node in network.nodes},
         "pulses": [
             {"name": entry.name, "start": a, "end": b, "level": entry.level}
             for entry in network.inputs
@@ -192,11 +195,13 @@ def _simulate_state(network: StateNetwork, duration: float, dt: float) -> dict:
 def _state_metrics(sim: dict, output: str) -> dict:
     y = sim["series"][f"state:{output}"]
     time = sim["time"]
+    maxima = sim.get("vmax", {})
+    half = 0.5 * maxima.get(output, 100.0)
     switches = 0
-    previous = y[0] > 50.0
+    previous = y[0] > half
     first_on = None
     for value, t in zip(y, time):
-        high = value > 50.0
+        high = value > half
         if high != previous:
             switches += 1
             if high and first_on is None:
@@ -208,7 +213,7 @@ def _state_metrics(sim: dict, output: str) -> dict:
         for name in sim["states"]
     }
     last_pulse_end = max((pulse["end"] for pulse in sim["pulses"]), default=0.0)
-    retained = any(value > 50.0 for value in finals.values()) and last_pulse_end < time[-1]
+    retained = any(value > 0.5 * maxima.get(name, 100.0) for name, value in finals.items()) and last_pulse_end < time[-1]
     return {
         "output": output,
         "final_output": round(final, 2),
@@ -279,7 +284,7 @@ def assemble_state(network: StateNetwork, output: str, host: dict, build: dict |
     for i, node in enumerate(network.nodes):
         acts = ",".join(source.name for source in node.activators) or "none"
         reps = ",".join(source.name for source in node.repressors) or "none"
-        cassette = _cello(i)
+        cassette = _cello_gate(node.gate) if node.gate else _cello(i)
         chunks.append(
             (
                 f"state_{node.name}_{cassette['name']}",
@@ -456,20 +461,45 @@ class StateDesign:
         )
 
 
-def toggle_switch(set_name: str = "S", reset_name: str = "R") -> tuple[StateNetwork, StateNode]:
-    """A mutual-repression toggle with pulse-set and pulse-reset inputs."""
+def nor_latch(set_name: str = "S", reset_name: str = "R", q_gate: str = "P2_PhlF", qb_gate: str = "E1_BetI") -> tuple[StateNetwork, StateNode]:
+    """A set/reset latch from two cross-coupled NOR gates.
+
+    Q  = NOR(R, Qb)
+    Qb = NOR(S, Q)
+
+    Each node takes its K, n and ymax from the chosen Cello gate cassette, its
+    turnover from the ssrA-LAA degron, and its production scale from the same
+    gate, so no parameter is hand-fitted.
+    """
+    gate_q = _cello_gate(str(q_gate))
+    gate_qb = _cello_gate(str(qb_gate))
+    reg_q = gate_q["regulator"]
+    reg_qb = gate_qb["regulator"]
+    if reg_q == reg_qb:
+        raise ValueError("the two latch gates need different output repressors")
+    delta = _degron_delta("ssrA-LAA")
+    level = max(float(gate_q["ymax"]), float(gate_qb["ymax"]))
     net = StateNetwork()
-    S = net.input(set_name, pulses=[(20, 40)])
-    R = net.input(reset_name, pulses=[(100, 120)])
-    A = net.node("A", basal=1.0, gain=200.0, K=25.0, n=3.0, delta=0.5, initial=0.0, activation="or")
-    B = net.node("B", basal=1.0, gain=200.0, K=25.0, n=3.0, delta=0.5, initial=80.0, activation="or")
-    net.activate(S, A)
-    net.activate(A, A)
-    net.repress(B, A)
-    net.repress(S, B)
-    net.activate(R, B)
-    net.activate(B, B)
-    net.repress(A, B)
-    net.repress(R, A)
-    return net, A
+    S = net.input(set_name, pulses=[], level=level)
+    R = net.input(reset_name, pulses=[], level=level)
+    Q = net.node(
+        reg_q, basal=float(gate_q["ymax"]) * delta, gain=0.0,
+        K=float(gate_q["K"]), n=float(gate_q["n"]), delta=delta,
+        initial=0.0, vmax=float(gate_q["ymax"]), gate=gate_q["name"],
+    )
+    Qb = net.node(
+        reg_qb, basal=float(gate_qb["ymax"]) * delta, gain=0.0,
+        K=float(gate_qb["K"]), n=float(gate_qb["n"]), delta=delta,
+        initial=float(gate_qb["ymax"]), vmax=float(gate_qb["ymax"]), gate=gate_qb["name"],
+    )
+    net.repress(Qb, Q)
+    net.repress(R, Q)
+    net.repress(Q, Qb)
+    net.repress(S, Qb)
+    return net, Q
+
+
+def toggle_switch(set_name: str = "S", reset_name: str = "R") -> tuple[StateNetwork, StateNode]:
+    """A gate-level set/reset latch (two cross-coupled NOR gates)."""
+    return nor_latch(set_name, reset_name)
 

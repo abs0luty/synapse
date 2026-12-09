@@ -266,6 +266,16 @@ def _cello(index: int) -> dict:
     return CELLO_GATES[index % len(CELLO_GATES)]
 
 
+def _cello_gate(spec: str) -> dict:
+    for gate in CELLO_GATES:
+        if gate.get("name") == spec:
+            return gate
+    for gate in CELLO_GATES:
+        if gate.get("regulator") == spec:
+            return gate
+    raise ValueError(f"no Cello gate cassette matches {spec}")
+
+
 def _part(name: str, role: str, seq: str) -> tuple[str, str]:
     return name, seq
 

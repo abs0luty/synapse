@@ -87,6 +87,7 @@ export function simulateState(spec, duration = spec.duration, dt = spec.dt || 0.
     series,
     inputs: spec.inputs.map((input) => input.name),
     states: spec.nodes.map((node) => node.name),
+    vmax: Object.fromEntries(spec.nodes.map((node) => [node.name, Number(node.vmax ?? 100)])),
     output: spec.output,
     pulses: spec.inputs.flatMap((input) =>
       (input.pulses || []).map(([start, end]) => ({ name: input.name, start, end, level: input.level })),
@@ -100,11 +101,13 @@ export function stateMetrics(sim) {
   const outputKey = `state:${sim.output}`;
   const y = sim.series[outputKey] || [];
   const finals = Object.fromEntries(sim.states.map((name) => [name, sim.series[`state:${name}`]?.at(-1) ?? 0]));
+  const maxima = sim.vmax || {};
+  const half = (name) => 0.5 * (maxima[name] ?? 100);
   let switches = 0;
-  let previous = (y[0] ?? 0) > 50;
+  let previous = (y[0] ?? 0) > half(sim.output);
   let firstOn = null;
   y.forEach((value, index) => {
-    const high = value > 50;
+    const high = value > half(sim.output);
     if (high !== previous) {
       switches += 1;
       if (high && firstOn === null) firstOn = sim.time[index];
@@ -120,7 +123,7 @@ export function stateMetrics(sim) {
     min_output: round(Math.min(...y, 0)),
     switches,
     first_on_min: firstOn,
-    memory_retained: Object.values(finals).some((value) => value > 50) && lastPulseEnd < sim.time.at(-1),
+    memory_retained: Object.entries(finals).some(([name, value]) => value > half(name)) && lastPulseEnd < sim.time.at(-1),
     duration_min: sim.duration,
     inputs: sim.inputs.length,
     states: sim.states.length,

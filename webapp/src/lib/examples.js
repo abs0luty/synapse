@@ -4,50 +4,7 @@ function example({ id, label, note, mode, group, code }) {
 
 const IMPORT = "from synapse import *\n";
 
-export const STATE_EXAMPLES = [
-  example({
-    id: "toggle_memory",
-    label: "Bistable toggle memory",
-    note:
-      "Use the IPTG and aTc toggles in the graph to set and reset the memory; the state persists after the input is released.",
-    mode: "state",
-    group: "State / memory",
-    code: `${IMPORT}
-# Chassis and build parameters.
-ORGANISM = "E. coli K-12"
-PARAMS = Build()
-
-# Bistable toggle: two repressors lock each other off.
-# Pulse IPTG to set the memory; pulse aTc to reset it.
-
-# 1. Network and the two actual inducer inputs.
-net = StateNetwork()
-S = net.input("IPTG", pulses=[])
-R = net.input("aTc", pulses=[])
-
-# 2. Two repressors, each with a basal leak and cooperative repression.
-A = net.node("A", basal=1.0, gain=200.0, K=25.0, n=3.0, delta=0.5, initial=0.0, activation="or")
-B = net.node("B", basal=1.0, gain=200.0, K=25.0, n=3.0, delta=0.5, initial=80.0, activation="or")
-
-# 3. Wire the loop: S sets A, R sets B, and A and B repress each other.
-net.activate(S, A)
-net.activate(A, A)
-net.repress(B, A)
-net.repress(S, B)
-net.activate(R, B)
-net.activate(B, B)
-net.repress(A, B)
-net.repress(R, A)
-
-# 4. Declare the output reporter, simulate and assemble.
-READOUT = reporter("A", "sfGFP")
-design = Design.state(net, A, organism=ORGANISM, parts=PARAMS, reporters=[READOUT])
-sim = Simulation(duration=260, dt=0.25, unit="min")
-result = sim.run(design)
-print(result.summary())
-`,
-  }),
-];
+export const STATE_EXAMPLES = [];
 
 export const BIOCONTAINMENT_EXAMPLE = example({
   id: "biocontainment_deadman",
@@ -116,8 +73,8 @@ base = to_hours(tag_clock(CLOCK_LIBRARY["TetR-cI-LacI"], "ssrA-LAA"))
 daily = divide_clock(base, 14, "daily")
 weekly = divide_clock(daily, 7, "weekly", phase=5/7, hold=2)
 
-# 3. Treatment is IPTG, an actual inducer.
-treatment = induced("IPTG", 0, 170)
+# 3. Treatment is arabinose, an inducer orthogonal to the clock.
+treatment = induced("arabinose", 0, 170)
 
 # 4. Fire only when the day pulse is high, treatment is on,
 #    and the week gate says it is not the weekend.
