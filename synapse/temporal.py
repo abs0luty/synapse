@@ -407,11 +407,10 @@ STATE_OUTPUTS = (
     ("AmtR", "cds-AmtR"),
     ("BM3R1", "cds-BM3R1"),
     ("SrpR", "cds-SrpR"),
-    ("LacI", "cds-LacI"),
-    ("TetR", "cds-TetR"),
     ("AraC", "cds-AraC"),
     ("LuxR", "cds-LuxR"),
-    ("cI", "cds-cI"),
+    ("PhlF", "cds-PhlF"),
+    ("FadR", "cds-FadR"),
 )
 
 
@@ -435,11 +434,38 @@ def _allocate_state_outputs(clocks: list[Clock]) -> dict[str, tuple[tuple[str, s
     return allocation
 
 
+def _allocate_gates(clocks: list[Clock], conds: list[Cond], state_allocation: dict) -> dict:
+    """Pick Cello cassettes whose outputs avoid the clock and the state proteins."""
+    reserved = {state for entries in state_allocation.values() for state, _ in entries}
+    for clock in clocks:
+        if clock.family == "repressilator":
+            reserved.update(clock.repressors or ())
+    pool = []
+    seen = set()
+    for gate in CELLO_GATES:
+        regulator = gate["regulator"]
+        if regulator in reserved or regulator in seen:
+            continue
+        seen.add(regulator)
+        pool.append(gate)
+    uses = [("decode", c.name) for c in clocks if c.family == "counter"]
+    uses += [("cond", i) for i, _ in enumerate(conds)]
+    uses += [("coincidence", c.name) for c in clocks if c.family == "coincidence"]
+    if len(pool) < len(uses):
+        raise ValueError(
+            f"the design needs {len(uses)} Cello gates but only {len(pool)} avoid "
+            f"the clock and state proteins"
+        )
+    return {use: pool[i] for i, use in enumerate(uses)}
+
+
 def _mod_counter_chunks(
     name: str,
     factor: int,
     integrases: tuple[tuple[str, str, str, str], ...],
     states: tuple[tuple[str, str], ...],
+    gate: dict,
+    carry_cds: str,
     rbs: str,
     term: str,
     gc_target: float,
@@ -474,7 +500,6 @@ def _mod_counter_chunks(
                 + REAL_DNA[attp],
             )
         )
-    gate = _cello(bits)
     chunks.append(
         (
             f"counter_{name}_decode",
@@ -495,8 +520,8 @@ def _mod_counter_chunks(
     chunks.append(
         (
             f"counter_{name}_carry",
-            f"mod {factor} carry · pulse to next counter",
-            _promoter("P_R", gc_target, "native") + rbs + REAL_DNA["cds-AmtR"] + term,
+            f"mod {factor} carry · pulse to next counter · {carry_cds[4:]} integrase",
+            _promoter("P_R", gc_target, "native") + rbs + REAL_DNA[carry_cds] + term,
         )
     )
     return chunks
@@ -519,6 +544,12 @@ def assemble_temporal(output: TemporalOutput, host: dict, build: dict | None = N
     conds = _cond_walk(output.condition)
     allocation = _allocate_integrases(clocks)
     state_allocation = _allocate_state_outputs(clocks)
+    gate_allocation = _allocate_gates(clocks, conds, state_allocation)
+    counters = [c for c in clocks if c.family == "counter"]
+    next_carry = {
+        c.name: allocation[counters[(i + 1) % len(counters)].name][0][2]
+        for i, c in enumerate(counters)
+    } if counters else {}
     chunks: list[tuple[str, str, str]] = [
         ("backbone", f"origin {build['origin']}", _dna(f"backbone-{build['backbone']}", 1400, gc_target=gc_target))
     ]
@@ -553,7 +584,7 @@ def assemble_temporal(output: TemporalOutput, host: dict, build: dict | None = N
                     )
                 )
         elif c.family == "coincidence":
-            gate = _cello(len(chunks))
+            gate = gate_allocation[("coincidence", c.name)]
             inputs = " and ".join(dep.name for dep in c.dependencies) or "two clocks"
             chunks.append(
                 (
@@ -569,6 +600,8 @@ def assemble_temporal(output: TemporalOutput, host: dict, build: dict | None = N
                     c.factor or 2,
                     allocation[c.name],
                     state_allocation[c.name],
+                    gate_allocation[("decode", c.name)],
+                    next_carry[c.name],
                     rbs,
                     term,
                     gc_target,
@@ -580,7 +613,7 @@ def assemble_temporal(output: TemporalOutput, host: dict, build: dict | None = N
             role = c.label
         else:
             role = f"{c.op}: {c.label}"
-        cassette = _cello(i)
+        cassette = gate_allocation[("cond", i)]
         chunks.append(
             (
                 f"logic_{i + 1}_{cassette['name']}",
